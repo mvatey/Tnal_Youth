@@ -23,6 +23,7 @@ const ALLOWED_ROOTS = new Set([
   "admin",
   "telegram",
   "reports",
+  "personal-expenses",
 ]);
 
 function isSafeSegment(segment) {

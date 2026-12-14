@@ -15,7 +15,7 @@ export default function DonationTabs() {
   const monthlyHref = routePrefix;
 
   return (
-    <nav className="flex gap-3 overflow-x-auto sm:grid sm:grid-cols-3 sm:overflow-visible" aria-label="Donation categories">
+    <nav className="flex gap-3 overflow-x-auto sm:grid sm:grid-cols-4 sm:overflow-visible" aria-label="Donation categories">
       {donationTabs.map((tab) => {
         const href =
           tab.href === "/donation"
@@ -41,7 +41,7 @@ export default function DonationTabs() {
                 : "text-text-primary hover:bg-primary-lighter"
             }`}
           >
-            {tab.href === "/donation" ? t("donationPage.monthlyDonation") : tab.href.includes("eventdonation") ? t("donationPage.eventDonationTitle") : t("donationPage.sponsorDonations")}
+            {tab.href === "/donation" ? t("donationPage.monthlyDonation") : tab.href.includes("eventdonation") ? t("donationPage.eventDonationTitle") : tab.href.includes("personalexpense") ? t("donationPage.personalExpense") : t("donationPage.sponsorDonations")}
           </Link>
         );
       })}
