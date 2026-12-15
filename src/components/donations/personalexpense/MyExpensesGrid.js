@@ -65,6 +65,20 @@ function blankRow(nextKey) {
   };
 }
 
+// A new row nobody has typed into yet: it is not a change, and it is not
+// saved.
+function isUntouchedNewRow(row) {
+  return (
+    row.id == null &&
+    !row.name.trim() &&
+    !row.amountKhr &&
+    !row.amountUsd &&
+    !row.activityId &&
+    row.files.length === 0 &&
+    row.newFiles.length === 0
+  );
+}
+
 export default function MyExpensesGrid({ onBack = null }) {
   const { t, locale } = useLanguage();
 
@@ -195,7 +209,8 @@ export default function MyExpensesGrid({ onBack = null }) {
     [visibleRows],
   );
 
-  const hasUnsaved = rows.some((row) => row.dirty) || deletedIds.length > 0;
+  const hasUnsaved =
+    rows.some((row) => row.dirty && !isUntouchedNewRow(row)) || deletedIds.length > 0;
 
   const totalPages = Math.max(1, Math.ceil(visibleRows.length / ROWS_PER_PAGE));
   const safePage = Math.min(page, totalPages);
@@ -285,7 +300,7 @@ export default function MyExpensesGrid({ onBack = null }) {
   async function handleSave() {
     setError("");
 
-    const changed = rows.filter((row) => row.dirty);
+    const changed = rows.filter((row) => row.dirty && !isUntouchedNewRow(row));
 
     if (changed.length === 0 && deletedIds.length === 0) return true;
 
