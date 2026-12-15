@@ -10,6 +10,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import {
   ExpenseSummaryCards,
   ExpenseTotalsBox,
+  PeopleIcon,
   buildQuery,
   expenseFetch,
   formatKhr,
@@ -101,6 +102,9 @@ export default function PeopleExpenseList({ onViewDetail }) {
       <ExpenseSummaryCards
         totalKhr={people.totals?.totalKhr ?? 0}
         totalUsd={people.totals?.totalUsd ?? 0}
+        count={people.items.length}
+        countLabel={t("donationPage.expensePeopleCount")}
+        countIcon={PeopleIcon}
       />
 
       {error ? (

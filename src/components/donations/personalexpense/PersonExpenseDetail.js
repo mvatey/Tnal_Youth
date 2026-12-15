@@ -106,6 +106,8 @@ export default function PersonExpenseDetail({ userId, onBack }) {
       <ExpenseSummaryCards
         totalKhr={detail?.totals?.totalKhr ?? 0}
         totalUsd={detail?.totals?.totalUsd ?? 0}
+        count={items.length}
+        countLabel={t("donationPage.expenseEntries")}
       />
 
       {error ? (

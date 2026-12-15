@@ -385,7 +385,12 @@ export default function MyExpensesGrid({ onBack = null }) {
         </button>
       )}
 
-      <ExpenseSummaryCards totalKhr={totals.khr} totalUsd={totals.usd} />
+      <ExpenseSummaryCards
+        totalKhr={totals.khr}
+        totalUsd={totals.usd}
+        count={visibleRows.length}
+        countLabel={t("donationPage.expenseEntries")}
+      />
 
       {error ? (
         <div className="mb-4 rounded-md border border-error/30 bg-error-bg px-4 py-3 text-sm text-error">

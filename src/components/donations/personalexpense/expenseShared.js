@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, CircleDollarSign, Wallet } from "lucide-react";
+import { CircleDollarSign, Receipt, Users, Wallet } from "lucide-react";
 
 import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
 import DonationTotalsCard from "@/components/donations/DonationTotalsCard";
@@ -66,10 +66,12 @@ export function todayIso() {
   ).padStart(2, "0")}`;
 }
 
-// The summary cards at the top of the tab: the riel total, the USD total, and
-// everything together in dollars (riel converted at the current exchange
-// rate, the same way the total box under the table does it).
-export function ExpenseSummaryCards({ totalKhr, totalUsd }) {
+// The summary cards at the top of the tab: everything together in dollars
+// (riel converted at the current exchange rate, the same way the total box
+// under the table does it), the dollars on their own, and a count -- records
+// on a person's page, people on the list. The riel total sits in the box
+// under the table.
+export function ExpenseSummaryCards({ totalKhr, totalUsd, count, countLabel, countIcon }) {
   const { t } = useLanguage();
   const rate = useUsdKhrExchangeRate();
 
@@ -81,11 +83,11 @@ export function ExpenseSummaryCards({ totalKhr, totalUsd }) {
     <div className="mb-4">
       <StatCardGrid minCardWidth={220}>
         <StatCard
-          icon={Banknote}
-          label={t("donationPage.expenseTotalKhr")}
-          value={`${formatKhr(khr)} ៛`}
-          iconColor="text-warning"
-          iconBg="bg-warning-bg"
+          icon={Wallet}
+          label={t("donationPage.totalAllUsd")}
+          value={`$${formatUsd(combined)}`}
+          iconColor="text-primary"
+          iconBg="bg-secondary-light"
         />
         <StatCard
           icon={CircleDollarSign}
@@ -95,11 +97,11 @@ export function ExpenseSummaryCards({ totalKhr, totalUsd }) {
           iconBg="bg-success-bg"
         />
         <StatCard
-          icon={Wallet}
-          label={t("donationPage.totalAllUsd")}
-          value={`$${formatUsd(combined)}`}
-          iconColor="text-primary"
-          iconBg="bg-secondary-light"
+          icon={countIcon || Receipt}
+          label={countLabel}
+          value={String(count ?? 0)}
+          iconColor="text-warning"
+          iconBg="bg-warning-bg"
         />
       </StatCardGrid>
     </div>
@@ -138,3 +140,5 @@ export function FileLink({ file }) {
     />
   );
 }
+
+export { Users as PeopleIcon };
