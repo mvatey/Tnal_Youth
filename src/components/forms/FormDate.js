@@ -112,6 +112,9 @@ export default function FormDate({
   maxDate = getTodayLocalDate(),
   minDate,
   disabled = false,
+  // The ✕ that empties the date. A form where the date is always
+  // required can turn it off (the native picker has its own Clear).
+  clearable = true,
 }) {
   const { locale, t } = useLanguage();
   const inputRef = useRef(null);
@@ -247,7 +250,7 @@ export default function FormDate({
           aria-hidden="true"
         />
 
-        {!disabled && formattedValue && (
+        {clearable && !disabled && formattedValue && (
           <button
             type="button"
             onClick={(event) => {

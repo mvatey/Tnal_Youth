@@ -437,9 +437,9 @@ export default function MyExpensesGrid({ onBack = null }) {
               pagedRows.map((row, index) => (
                 <tr
                   key={row.key}
-                  className="border-b border-border text-center align-top text-sm text-text-secondary last:border-b-0"
+                  className="border-b border-border text-center align-middle text-sm text-text-secondary last:border-b-0"
                 >
-                  <td className="px-1.5 pt-4">{pageStart + index + 1}</td>
+                  <td className="px-1.5">{pageStart + index + 1}</td>
 
                   <td className="px-1.5 py-2">
                     <input
@@ -494,6 +494,7 @@ export default function MyExpensesGrid({ onBack = null }) {
                   <td className="px-1.5 py-2 text-left">
                     <FormDate
                       name={`expense-date-${row.key}`}
+                      clearable={false}
                       value={row.spentOn}
                       onChange={(event) =>
                         updateRow(row.key, { spentOn: event.target.value })
@@ -565,7 +566,7 @@ export default function MyExpensesGrid({ onBack = null }) {
                     </div>
                   </td>
 
-                  <td className="px-1.5 pt-2">
+                  <td className="px-1.5 py-2">
                     <div className="flex items-center justify-center gap-3">
                       <button
                         type="button"
