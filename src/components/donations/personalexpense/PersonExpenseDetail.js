@@ -72,7 +72,6 @@ export default function PersonExpenseDetail({ userId, onBack }) {
   const headers = [
     t("donationPage.no"),
     t("donationPage.expenseName"),
-    t("donationPage.expenseCategory"),
     t("donationPage.expenseKhr"),
     t("donationPage.expenseUsd"),
     t("donationPage.expenseActivity"),
@@ -107,8 +106,6 @@ export default function PersonExpenseDetail({ userId, onBack }) {
       <ExpenseSummaryCards
         totalKhr={detail?.totals?.totalKhr ?? 0}
         totalUsd={detail?.totals?.totalUsd ?? 0}
-        count={items.length}
-        countLabel={t("donationPage.expenseEntries")}
       />
 
       {error ? (
@@ -142,11 +139,10 @@ export default function PersonExpenseDetail({ userId, onBack }) {
         <table className="w-full table-fixed border-collapse">
           <colgroup>
             <col style={{ width: "5%" }} />
-            <col style={{ width: "20%" }} />
+            <col style={{ width: "25%" }} />
+            <col style={{ width: "13%" }} />
             <col style={{ width: "11%" }} />
-            <col style={{ width: "11%" }} />
-            <col style={{ width: "10%" }} />
-            <col style={{ width: "19%" }} />
+            <col style={{ width: "22%" }} />
             <col style={{ width: "14%" }} />
             <col style={{ width: "10%" }} />
           </colgroup>
@@ -169,9 +165,6 @@ export default function PersonExpenseDetail({ userId, onBack }) {
                 >
                   <td className="px-4 py-3">{index + 1}</td>
                   <td className="px-4 py-3">{item.name}</td>
-                  <td className="px-4 py-3">
-                    {pickLocale(locale, item.categoryLabelKm, item.categoryLabelEn) || "-"}
-                  </td>
                   <td className="whitespace-nowrap px-4 py-3">{formatKhr(item.amountKhr)} ៛</td>
                   <td className="whitespace-nowrap px-4 py-3">${formatUsd(item.amountUsd)}</td>
                   <td className="px-4 py-3">

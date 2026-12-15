@@ -191,6 +191,7 @@ const en = {
     expenseSearchPlaceholder: "Search expenses...",
     expensePeopleSearchPlaceholder: "Search by name or branch...",
     expenseDateRange: "From date - to date",
+    expenseLeaveMessage: "Do you want to save your changes before leaving this page?",
     expenseUnsaved: "You have unsaved changes.",
     expenseReadOnlyNote: "Only the person themselves can edit their expenses.",
     personUnit: "people",

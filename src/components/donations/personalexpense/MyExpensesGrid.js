@@ -1,15 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CloudUpload, FileText, Plus, Search, Trash2, X } from "lucide-react";
+import { ArrowLeft, FileText, PlusCircle, Search, Trash2, X } from "lucide-react";
 
 import DateRangePicker from "@/components/forms/DateRangePicker";
 import FormDate from "@/components/forms/FormDate";
 import SaveButton from "@/components/forms/SaveButton";
 import SaveAlert from "@/components/forms/savealert";
 import SearchableSelect from "@/components/forms/SearchableSelect";
+import { ReceiptIcon } from "@/components/donations/monthlydonation/AddDonationTableRow";
+import Pagination from "@/components/navigation/Pagination";
 import { useLanguage } from "@/context/LanguageContext";
 import { describeUploadError } from "@/lib/uploadErrors";
+
+import useExpenseLeaveGuard from "./useExpenseLeaveGuard";
 
 import {
   ExpenseSummaryCards,
@@ -25,7 +29,9 @@ const inputClass =
 
 // Column widths add up to 100%, so the table always fits its box and never
 // needs a horizontal scrollbar.
-const COLUMN_WIDTHS = ["4%", "17%", "11%", "10%", "9%", "17%", "13%", "10%", "9%"];
+const COLUMN_WIDTHS = ["5%", "23%", "12%", "10%", "21%", "13%", "8%", "8%"];
+
+const ROWS_PER_PAGE = 10;
 
 function toRow(item, nextKey) {
   return {
@@ -59,7 +65,7 @@ function blankRow(nextKey) {
   };
 }
 
-export default function MyExpensesGrid() {
+export default function MyExpensesGrid({ onBack = null }) {
   const { t, locale } = useLanguage();
 
   const keyCounter = useRef(0);
@@ -71,11 +77,12 @@ export default function MyExpensesGrid() {
 
   const [rows, setRows] = useState([]);
   const [deletedIds, setDeletedIds] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [activities, setActivities] = useState([]);
 
   const [search, setSearch] = useState("");
   const [range, setRange] = useState({ from: "", to: "" });
+  const [page, setPage] = useState(1);
+  const [jumpToKey, setJumpToKey] = useState(null);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -106,19 +113,17 @@ export default function MyExpensesGrid() {
     loadRows();
   }, [loadRows]);
 
-  // The category and activity dropdowns.
+  // The activity picker.
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([
-      expenseFetch("/categories").catch(() => []),
-      expenseFetch("/activities").catch(() => []),
-    ]).then(([categoryList, activityList]) => {
-      if (cancelled) return;
+    expenseFetch("/activities")
+      .catch(() => [])
+      .then((activityList) => {
+        if (cancelled) return;
 
-      setCategories(Array.isArray(categoryList) ? categoryList : []);
-      setActivities(Array.isArray(activityList) ? activityList : []);
-    });
+        setActivities(Array.isArray(activityList) ? activityList : []);
+      });
 
     return () => {
       cancelled = true;
@@ -132,15 +137,6 @@ export default function MyExpensesGrid() {
 
     return () => window.clearTimeout(id);
   }, [showSaved]);
-
-  const categoryLabel = useCallback(
-    (id) => {
-      const found = categories.find((category) => String(category.id) === String(id));
-
-      return found ? pickLocale(locale, found.labelKm, found.labelEn) : "";
-    },
-    [categories, locale],
-  );
 
   const activityLabel = useCallback(
     (id) => {
@@ -177,7 +173,6 @@ export default function MyExpensesGrid() {
       const matchesSearch =
         !query ||
         row.name.toLowerCase().includes(query) ||
-        categoryLabel(row.categoryId).toLowerCase().includes(query) ||
         activityLabel(row.activityId).toLowerCase().includes(query);
 
       const matchesDate =
@@ -186,7 +181,7 @@ export default function MyExpensesGrid() {
 
       return matchesSearch && matchesDate;
     });
-  }, [rows, search, range, categoryLabel, activityLabel]);
+  }, [rows, search, range, activityLabel]);
 
   const totals = useMemo(
     () =>
@@ -202,6 +197,29 @@ export default function MyExpensesGrid() {
 
   const hasUnsaved = rows.some((row) => row.dirty) || deletedIds.length > 0;
 
+  const totalPages = Math.max(1, Math.ceil(visibleRows.length / ROWS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pageStart = (safePage - 1) * ROWS_PER_PAGE;
+  const pagedRows = visibleRows.slice(pageStart, pageStart + ROWS_PER_PAGE);
+
+  // A filter change starts again from the first page.
+  useEffect(() => {
+    setPage(1);
+  }, [search, range.from, range.to]);
+
+  // After adding a row, show the page it landed on.
+  useEffect(() => {
+    if (!jumpToKey) return;
+
+    const index = visibleRows.findIndex((row) => row.key === jumpToKey);
+
+    if (index >= 0) {
+      setPage(Math.floor(index / ROWS_PER_PAGE) + 1);
+    }
+
+    setJumpToKey(null);
+  }, [jumpToKey, visibleRows]);
+
   function updateRow(key, patch) {
     setRows((current) =>
       current.map((row) => (row.key === key ? { ...row, ...patch, dirty: true } : row)),
@@ -209,8 +227,10 @@ export default function MyExpensesGrid() {
   }
 
   function addRowAfter(key) {
+    const next = blankRow(nextKey);
+
+    setJumpToKey(next.key);
     setRows((current) => {
-      const next = blankRow(nextKey);
 
       if (!key) return [next, ...current];
 
@@ -267,20 +287,22 @@ export default function MyExpensesGrid() {
 
     const changed = rows.filter((row) => row.dirty);
 
+    if (changed.length === 0 && deletedIds.length === 0) return true;
+
     for (const row of changed) {
       if (!row.name.trim()) {
         setError(t("donationPage.expenseNameRequired"));
-        return;
+        return false;
       }
 
       if (!row.spentOn) {
         setError(t("donationPage.expenseDateRequired"));
-        return;
+        return false;
       }
 
       if (!(Number(row.amountKhr) > 0) && !(Number(row.amountUsd) > 0)) {
         setError(t("donationPage.expenseAmountRequired"));
-        return;
+        return false;
       }
     }
 
@@ -320,17 +342,22 @@ export default function MyExpensesGrid() {
 
       setShowSaved(true);
       await loadRows();
+
+      return true;
     } catch (saveError) {
       setError(saveError.message || t("donationPage.expenseSaveFailed"));
+
+      return false;
     } finally {
       setSaving(false);
     }
   }
 
+  const { requestLeave, leaveModal } = useExpenseLeaveGuard(hasUnsaved, handleSave);
+
   const headers = [
     t("donationPage.no"),
     t("donationPage.expenseName"),
-    t("donationPage.expenseCategory"),
     t("donationPage.expenseKhr"),
     t("donationPage.expenseUsd"),
     t("donationPage.expenseActivity"),
@@ -347,12 +374,18 @@ export default function MyExpensesGrid() {
         </div>
       )}
 
-      <ExpenseSummaryCards
-        totalKhr={totals.khr}
-        totalUsd={totals.usd}
-        count={visibleRows.length}
-        countLabel={t("donationPage.expenseEntries")}
-      />
+      {onBack && (
+        <button
+          type="button"
+          onClick={() => requestLeave(onBack)}
+          className="mb-4 inline-flex h-[34px] items-center justify-center gap-2 rounded-lg border border-border bg-bg-page-white px-3 text-xs font-medium text-text-secondary shadow-sm transition hover:border-secondary hover:text-secondary"
+        >
+          <ArrowLeft size={15} />
+          {t("donationPage.expenseBack")}
+        </button>
+      )}
+
+      <ExpenseSummaryCards totalKhr={totals.khr} totalUsd={totals.usd} />
 
       {error ? (
         <div className="mb-4 rounded-md border border-error/30 bg-error-bg px-4 py-3 text-sm text-error">
@@ -401,12 +434,12 @@ export default function MyExpensesGrid() {
 
           <tbody>
             {!loading &&
-              visibleRows.map((row, index) => (
+              pagedRows.map((row, index) => (
                 <tr
                   key={row.key}
                   className="border-b border-border text-center align-top text-sm text-text-secondary last:border-b-0"
                 >
-                  <td className="px-1.5 pt-4">{index + 1}</td>
+                  <td className="px-1.5 pt-4">{pageStart + index + 1}</td>
 
                   <td className="px-1.5 py-2">
                     <input
@@ -414,23 +447,7 @@ export default function MyExpensesGrid() {
                       value={row.name}
                       maxLength={255}
                       onChange={(event) => updateRow(row.key, { name: event.target.value })}
-                      placeholder={t("donationPage.expenseNamePlaceholder")}
                     />
-                  </td>
-
-                  <td className="px-1.5 py-2">
-                    <select
-                      className={inputClass}
-                      value={row.categoryId}
-                      onChange={(event) => updateRow(row.key, { categoryId: event.target.value })}
-                    >
-                      <option value="">{t("donationPage.expenseCategoryPlaceholder")}</option>
-                      {categories.map((category) => (
-                        <option key={category.id} value={category.id}>
-                          {pickLocale(locale, category.labelKm, category.labelEn)}
-                        </option>
-                      ))}
-                    </select>
                   </td>
 
                   <td className="px-1.5 py-2">
@@ -530,13 +547,14 @@ export default function MyExpensesGrid() {
 
                       <label
                         title={t("donationPage.expenseAttachFiles")}
-                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-bg-page-gray text-text-secondary transition hover:border-secondary hover:text-secondary"
+                        aria-label={t("donationPage.expenseAttachFiles")}
+                        className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-secondary hover:bg-secondary-light/10"
                       >
-                        <CloudUpload size={16} />
+                        <ReceiptIcon size={18} />
                         <input
                           type="file"
                           multiple
-                          className="sr-only"
+                          className="hidden"
                           accept="image/*,.pdf,.doc,.docx"
                           onChange={(event) => {
                             addFiles(row, event.target.files);
@@ -548,24 +566,24 @@ export default function MyExpensesGrid() {
                   </td>
 
                   <td className="px-1.5 pt-2">
-                    <div className="inline-flex items-center justify-center gap-1">
+                    <div className="flex items-center justify-center gap-3">
                       <button
                         type="button"
                         onClick={() => addRowAfter(row.key)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-success transition hover:bg-success-bg"
+                        className="text-success transition hover:scale-110"
                         aria-label={t("donationPage.expenseAddRow")}
                         title={t("donationPage.expenseAddRow")}
                       >
-                        <Plus size={18} />
+                        <PlusCircle size={17} />
                       </button>
                       <button
                         type="button"
                         onClick={() => removeRow(row)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-error transition hover:bg-error-bg"
+                        className="text-error transition hover:scale-110"
                         aria-label={t("donationPage.expenseRemoveRow")}
                         title={t("donationPage.expenseRemoveRow")}
                       >
-                        <Trash2 size={16} />
+                        <Trash2 size={17} />
                       </button>
                     </div>
                   </td>
@@ -585,7 +603,7 @@ export default function MyExpensesGrid() {
                     onClick={() => addRowAfter(null)}
                     className="mt-3 inline-flex h-[34px] items-center justify-center gap-2 rounded-lg bg-green-600 px-4 text-xs font-medium text-white shadow-sm transition hover:bg-emerald-700"
                   >
-                    <Plus size={16} />
+                    <PlusCircle size={16} />
                     {t("donationPage.expenseAddRow")}
                   </button>
                 </td>
@@ -594,6 +612,8 @@ export default function MyExpensesGrid() {
           </tbody>
         </table>
       </div>
+
+      <Pagination currentPage={safePage} totalPages={totalPages} onPageChange={setPage} />
 
       <ExpenseTotalsBox totalKhr={totals.khr} totalUsd={totals.usd} />
 
@@ -610,6 +630,8 @@ export default function MyExpensesGrid() {
           disabled={saving || loading || !hasUnsaved}
         />
       </div>
+
+      {leaveModal}
     </div>
   );
 }

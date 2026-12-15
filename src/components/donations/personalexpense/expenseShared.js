@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, CircleDollarSign, Receipt, Users } from "lucide-react";
+import { Banknote, CircleDollarSign, Wallet } from "lucide-react";
 
 import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
 import DonationTotalsCard from "@/components/donations/DonationTotalsCard";
@@ -66,11 +66,16 @@ export function todayIso() {
   ).padStart(2, "0")}`;
 }
 
-// The summary cards at the top of the tab: riel and USD totals (never
-// converted into each other) plus a count -- entries for one person's
-// expenses, people for the list.
-export function ExpenseSummaryCards({ totalKhr, totalUsd, count, countLabel, countIcon }) {
+// The summary cards at the top of the tab: the riel total, the USD total, and
+// everything together in dollars (riel converted at the current exchange
+// rate, the same way the total box under the table does it).
+export function ExpenseSummaryCards({ totalKhr, totalUsd }) {
   const { t } = useLanguage();
+  const rate = useUsdKhrExchangeRate();
+
+  const khr = Number(totalKhr) || 0;
+  const usd = Number(totalUsd) || 0;
+  const combined = usd + (rate ? khr / rate : 0);
 
   return (
     <div className="mb-4">
@@ -78,21 +83,21 @@ export function ExpenseSummaryCards({ totalKhr, totalUsd, count, countLabel, cou
         <StatCard
           icon={Banknote}
           label={t("donationPage.expenseTotalKhr")}
-          value={`${formatKhr(totalKhr)} ៛`}
+          value={`${formatKhr(khr)} ៛`}
           iconColor="text-warning"
           iconBg="bg-warning-bg"
         />
         <StatCard
           icon={CircleDollarSign}
           label={t("donationPage.expenseTotalUsd")}
-          value={`$${formatUsd(totalUsd)}`}
+          value={`$${formatUsd(usd)}`}
           iconColor="text-success"
           iconBg="bg-success-bg"
         />
         <StatCard
-          icon={countIcon || Receipt}
-          label={countLabel}
-          value={String(count ?? 0)}
+          icon={Wallet}
+          label={t("donationPage.totalAllUsd")}
+          value={`$${formatUsd(combined)}`}
           iconColor="text-primary"
           iconBg="bg-secondary-light"
         />
@@ -100,8 +105,6 @@ export function ExpenseSummaryCards({ totalKhr, totalUsd, count, countLabel, cou
     </div>
   );
 }
-
-export { Users as PeopleIcon };
 
 // The total box under the table -- the same one the donation and activity
 // income/expense pages use: riel, dollar, then a combined dollar total

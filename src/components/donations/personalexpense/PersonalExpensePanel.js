@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowLeft, Wallet } from "lucide-react";
+import { Wallet } from "lucide-react";
 
 import useCurrentMember from "@/hooks/useCurrentMember";
 import { useLanguage } from "@/context/LanguageContext";
@@ -42,19 +42,7 @@ export default function PersonalExpensePanel() {
     body = <MyExpensesGrid />;
   } else if (view.name === "mine") {
     title = t("donationPage.myExpenses");
-    body = (
-      <div>
-        <button
-          type="button"
-          onClick={() => setView({ name: "people", userId: null })}
-          className="mb-4 inline-flex h-[34px] items-center justify-center gap-2 rounded-lg border border-border bg-bg-page-white px-3 text-xs font-medium text-text-secondary shadow-sm transition hover:border-secondary hover:text-secondary"
-        >
-          <ArrowLeft size={15} />
-          {t("donationPage.expenseBack")}
-        </button>
-        <MyExpensesGrid />
-      </div>
-    );
+    body = <MyExpensesGrid onBack={() => setView({ name: "people", userId: null })} />;
   } else if (view.name === "detail") {
     body = (
       <PersonExpenseDetail

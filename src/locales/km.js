@@ -191,6 +191,7 @@ const km = {
     expenseSearchPlaceholder: "ស្វែងរកចំណាយ...",
     expensePeopleSearchPlaceholder: "ស្វែងរកតាមឈ្មោះ ឬសាខា...",
     expenseDateRange: "ពីថ្ងៃ - ដល់ថ្ងៃ",
+    expenseLeaveMessage: "តើអ្នកចង់រក្សាទុកការផ្លាស់ប្ដូរមុនចាកចេញពីទំព័រនេះឬទេ?",
     expenseUnsaved: "អ្នកមានការផ្លាស់ប្តូរដែលមិនទាន់រក្សាទុក។",
     expenseReadOnlyNote: "មានតែម្ចាស់ចំណាយប៉ុណ្ណោះដែលអាចកែប្រែបាន។",
     personUnit: "នាក់",
