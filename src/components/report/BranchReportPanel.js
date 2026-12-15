@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Building2, FileCheck2, List, MapPin, Users, Venus } from "lucide-react";
+import { Building2, FileCheck2, List, MapPin, Search, Users, Venus } from "lucide-react";
 
 import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
 import DownloadButton from "@/components/forms/save";
@@ -104,6 +104,8 @@ function BranchSummaryCards({ totals, t }) {
 export default function BranchReportPanel() {
   const { t, locale } = useLanguage();
 
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [level, setLevel] = useState("");
   const [provinceId, setProvinceId] = useState("");
   const [districtId, setDistrictId] = useState("");
@@ -190,17 +192,25 @@ export default function BranchReportPanel() {
     };
   }, [districtId, t]);
 
+  // Typing waits a moment before the table reloads.
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebouncedSearch(search), 300);
+
+    return () => window.clearTimeout(id);
+  }, [search]);
+
   // What is filtered, as the query both the table and the file are built from.
   const query = useMemo(() => {
     const params = new URLSearchParams();
 
+    if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
     if (level) params.set("levelId", level);
     if (provinceId) params.set("provinceId", provinceId);
     if (showDistrict && districtId) params.set("districtId", districtId);
     if (showCommune && communeId) params.set("communeId", communeId);
 
     return params.toString();
-  }, [level, provinceId, districtId, communeId, showDistrict, showCommune]);
+  }, [debouncedSearch, level, provinceId, districtId, communeId, showDistrict, showCommune]);
 
   // The table: every branch the filters match.
   useEffect(() => {
@@ -354,6 +364,18 @@ export default function BranchReportPanel() {
       ) : null}
 
       <div className="mb-4 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <label className="block h-[34px] w-full">
+          <span className="flex h-full items-center gap-2 rounded-lg border border-border bg-bg-page-white px-3 shadow-sm">
+            <Search size={16} className="shrink-0 text-text-secondary" />
+            <input
+              className="min-w-0 flex-1 bg-transparent text-[12px] font-medium text-text-secondary outline-none placeholder:text-text-secondary focus:placeholder-transparent"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t("reportPage.searchBranch")}
+            />
+          </span>
+        </label>
+
         <SearchableSelect
           name="report-branch-level"
           value={level}
