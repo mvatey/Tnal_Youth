@@ -178,6 +178,7 @@ const km = {
     expenseViewDetail: "មើលលម្អិត",
     expenseBack: "ត្រឡប់ក្រោយ",
     expensePerson: "ឈ្មោះ",
+    expensePeopleCount: "អ្នកមានចំណាយ",
     expenseEntries: "ចំនួនកំណត់ត្រា",
     expenseSaved: "បានរក្សាទុកចំណាយ",
     expenseSaveFailed: "មិនអាចរក្សាទុកចំណាយបានទេ។",

@@ -178,6 +178,7 @@ const en = {
     expenseViewDetail: "View details",
     expenseBack: "Back",
     expensePerson: "Name",
+    expensePeopleCount: "People with expenses",
     expenseEntries: "Entries",
     expenseSaved: "Expenses saved",
     expenseSaveFailed: "Could not save the expenses.",

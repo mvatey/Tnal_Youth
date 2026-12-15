@@ -103,7 +103,7 @@ export default function PeopleExpenseList({ onViewDetail }) {
         totalKhr={people.totals?.totalKhr ?? 0}
         totalUsd={people.totals?.totalUsd ?? 0}
         count={people.items.length}
-        countLabel={t("donationPage.expensePerson")}
+        countLabel={t("donationPage.expensePeopleCount")}
         countIcon={PeopleIcon}
       />
 
@@ -199,12 +199,12 @@ export default function PeopleExpenseList({ onViewDetail }) {
         </table>
       </div>
 
+      <Pagination currentPage={safePage} totalPages={totalPages} onPageChange={setPage} />
+
       <ExpenseTotalsBox
         totalKhr={people.totals?.totalKhr ?? 0}
         totalUsd={people.totals?.totalUsd ?? 0}
       />
-
-      <Pagination currentPage={safePage} totalPages={totalPages} onPageChange={setPage} />
     </div>
   );
 }
