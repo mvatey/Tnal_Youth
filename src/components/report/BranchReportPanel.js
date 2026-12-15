@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Building2, Check, FileCheck2, MapPin, Users, Venus, X } from "lucide-react";
+import { Building2, FileCheck2, MapPin, Users, Venus } from "lucide-react";
 
 import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
 import SearchableSelect from "@/components/forms/SearchableSelect";
@@ -42,30 +42,14 @@ function pickName(locale, km, en) {
 
 function YesNo({ value, yesLabel, noLabel }) {
   if (value === true) {
-    return (
-      <span
-        title={yesLabel}
-        aria-label={yesLabel}
-        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-success-bg text-success"
-      >
-        <Check size={14} strokeWidth={3} />
-      </span>
-    );
+    return <span className="font-medium text-success">{yesLabel}</span>;
   }
 
   if (value === false) {
-    return (
-      <span
-        title={noLabel}
-        aria-label={noLabel}
-        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-error-bg text-error"
-      >
-        <X size={14} strokeWidth={3} />
-      </span>
-    );
+    return <span className="font-medium text-error">{noLabel}</span>;
   }
 
-  return <span className="text-xs text-text-mute">-</span>;
+  return <span className="text-text-mute">-</span>;
 }
 
 // The summary cards above the table, counted over every branch the filters
@@ -90,21 +74,21 @@ function BranchSummaryCards({ totals, t }) {
         />
         <StatCard
           icon={Venus}
-          label={t("reportPage.femaleOfAll")}
+          label={t("reportPage.female")}
           value={`${totals.femaleMembers} / ${totals.totalMembers}`}
           iconColor="text-warning"
           iconBg="bg-warning-bg"
         />
         <StatCard
           icon={FileCheck2}
-          label={t("reportPage.registeredOfAll")}
+          label={t("reportPage.registeredByLaw")}
           value={`${totals.legallyRegistered} / ${totals.branches}`}
           iconColor="text-success"
           iconBg="bg-success-bg"
         />
         <StatCard
           icon={MapPin}
-          label={t("reportPage.locationOfAll")}
+          label={t("reportPage.hasLocation")}
           value={`${totals.hasLocation} / ${totals.branches}`}
           iconColor="text-primary"
           iconBg="bg-secondary-light"
@@ -264,6 +248,7 @@ export default function BranchReportPanel() {
     if (Number(levelId) === 1) return t("reportPage.levelProvince");
     if (Number(levelId) === 2) return t("reportPage.levelDistrict");
     if (Number(levelId) === 3) return t("reportPage.levelCommune");
+    if (Number(levelId) === 4) return t("reportPage.levelCountry");
 
     return "";
   };
@@ -276,6 +261,7 @@ export default function BranchReportPanel() {
   const headers = [
     t("reportPage.no"),
     t("reportPage.branchName"),
+    t("reportPage.branchLevel"),
     t("reportPage.totalMembers"),
     t("reportPage.female"),
     t("reportPage.registeredByLaw"),
@@ -370,12 +356,13 @@ export default function BranchReportPanel() {
       <div className="rounded-lg border border-border bg-bg-page-white shadow-sm">
         <table className="w-full table-fixed border-collapse">
           <colgroup>
-            <col style={{ width: "7%" }} />
-            <col style={{ width: "33%" }} />
-            <col style={{ width: "15%" }} />
-            <col style={{ width: "15%" }} />
-            <col style={{ width: "15%" }} />
-            <col style={{ width: "15%" }} />
+            <col style={{ width: "6%" }} />
+            <col style={{ width: "26%" }} />
+            <col style={{ width: "18%" }} />
+            <col style={{ width: "13%" }} />
+            <col style={{ width: "9%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "14%" }} />
           </colgroup>
 
           <thead>
@@ -400,8 +387,8 @@ export default function BranchReportPanel() {
                     <p className="truncate text-text-primary">
                       {pickName(locale, row.nameKm, row.nameEn) || row.branchCode}
                     </p>
-                    <p className="truncate text-xs text-text-mute">{levelLabel(row.levelId)}</p>
                   </td>
+                  <td className="px-3">{levelLabel(row.levelId) || "-"}</td>
                   <td className="px-3">{row.totalMembers}</td>
                   <td className="px-3">{row.femaleMembers}</td>
                   <td className="px-3">

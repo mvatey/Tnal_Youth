@@ -74,6 +74,7 @@ const en = {
     levelProvince: "Province branch",
     levelDistrict: "District branch",
     levelCommune: "Commune branch",
+    levelCountry: "National",
     province: "Province",
     district: "District",
     commune: "Commune",
