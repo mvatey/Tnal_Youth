@@ -55,7 +55,7 @@ export async function downloadReportFile(url, fallbackName, fallbackMessage) {
 
 // A lookup list as select options. `valueOf` picks what each option stands
 // for (its id by default).
-export function toOptions(items, valueOf = (item) => item.id) {
+export function toOptions(items, valueOf = (item) => item.value ?? item.id) {
   return (Array.isArray(items) ? items : [])
     .map((item) => ({ ...item, value: String(valueOf(item) ?? "") }))
     .filter((option) => option.value !== "");

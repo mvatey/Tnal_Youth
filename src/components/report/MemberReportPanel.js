@@ -6,6 +6,7 @@ import { Cake, List, Search, UserCheck, Users, Venus } from "lucide-react";
 
 import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
 import BranchAreaFilter from "@/components/forms/BranchAreaFilter";
+import FormSelect from "@/components/forms/FormSelect";
 import DownloadButton from "@/components/forms/save";
 import SaveAlert from "@/components/forms/savealert";
 import SearchableSelect from "@/components/forms/SearchableSelect";
@@ -22,6 +23,9 @@ import {
 } from "./reportShared";
 
 const ROWS_PER_PAGE = 10;
+
+// Same look as the searchable filters beside them.
+const SELECT_CLASS = "text-[12px] font-medium";
 
 // The cards above the table, counted over every member the filters match
 // (not just the page on screen).
@@ -217,6 +221,14 @@ export default function MemberReportPanel() {
     { value: "false", labelKm: no, labelEn: no },
   ];
 
+  const genderLabel = (code) => {
+    if (!code) return "-";
+
+    const found = genders.find((option) => option.value === code);
+
+    return found ? pickName(locale, found.labelKm, found.labelEn) : code;
+  };
+
   const totalPages = Math.max(1, Math.ceil(report.items.length / ROWS_PER_PAGE));
   const safePage = Math.min(page, totalPages);
   const pageStart = (safePage - 1) * ROWS_PER_PAGE;
@@ -225,6 +237,7 @@ export default function MemberReportPanel() {
   const headers = [
     t("reportPage.no"),
     t("reportPage.colName"),
+    t("reportPage.gender"),
     t("reportPage.colBranch"),
     t("reportPage.colPosition"),
     t("reportPage.colDob"),
@@ -276,17 +289,16 @@ export default function MemberReportPanel() {
           onChange={(event) => setPositionId(event.target.value)}
         />
 
-        <SearchableSelect
+        <FormSelect
           name="report-member-gender"
           value={gender}
           options={withAll(genders, t("reportPage.allGenders"))}
-          placeholder={t("reportPage.gender")}
-          filterTone
-          hideScrollbar
+          placeholder=""
+          selectClassName={SELECT_CLASS}
           onChange={(event) => setGender(event.target.value)}
         />
 
-        <SearchableSelect
+        <FormSelect
           name="report-member-elect"
           value={canElect}
           options={answerOptions(
@@ -294,13 +306,12 @@ export default function MemberReportPanel() {
             t("reportPage.canElect"),
             t("reportPage.cannotElect"),
           )}
-          placeholder={t("reportPage.canElect")}
-          filterTone
-          hideScrollbar
+          placeholder=""
+          selectClassName={SELECT_CLASS}
           onChange={(event) => setCanElect(event.target.value)}
         />
 
-        <SearchableSelect
+        <FormSelect
           name="report-member-under18"
           value={under18}
           options={answerOptions(
@@ -308,19 +319,17 @@ export default function MemberReportPanel() {
             t("reportPage.under18"),
             t("reportPage.from18"),
           )}
-          placeholder={t("reportPage.under18")}
-          filterTone
-          hideScrollbar
+          placeholder=""
+          selectClassName={SELECT_CLASS}
           onChange={(event) => setUnder18(event.target.value)}
         />
 
-        <SearchableSelect
+        <FormSelect
           name="report-member-status"
           value={statusId}
           options={withAll(statuses, t("reportPage.allStatuses"))}
-          placeholder={t("reportPage.colStatus")}
-          filterTone
-          hideScrollbar
+          placeholder=""
+          selectClassName={SELECT_CLASS}
           onChange={(event) => setStatusId(event.target.value)}
         />
       </div>
@@ -329,10 +338,11 @@ export default function MemberReportPanel() {
         <table className="w-full table-fixed border-collapse">
           <colgroup>
             <col style={{ width: "5%" }} />
-            <col style={{ width: "22%" }} />
             <col style={{ width: "19%" }} />
-            <col style={{ width: "15%" }} />
-            <col style={{ width: "15%" }} />
+            <col style={{ width: "8%" }} />
+            <col style={{ width: "16%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "14%" }} />
             <col style={{ width: "13%" }} />
             <col style={{ width: "11%" }} />
           </colgroup>
@@ -360,6 +370,7 @@ export default function MemberReportPanel() {
                       {pickName(locale, row.nameKm, row.nameEn) || "-"}
                     </p>
                   </td>
+                  <td className="px-3">{genderLabel(row.gender)}</td>
                   <td className="px-3 text-left">
                     <p className="truncate">
                       {pickName(locale, row.branchNameKm, row.branchNameEn) || "-"}
