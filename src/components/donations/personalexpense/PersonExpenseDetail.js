@@ -8,7 +8,8 @@ import { useLanguage } from "@/context/LanguageContext";
 import { formatDateWithMonth } from "@/lib/formatDate";
 
 import {
-  ExpenseTotalsCard,
+  ExpenseSummaryCards,
+  ExpenseTotalsBox,
   FileLink,
   buildQuery,
   expenseFetch,
@@ -103,6 +104,13 @@ export default function PersonExpenseDetail({ userId, onBack }) {
         <h2 className="text-base font-semibold text-secondary">{person}</h2>
       </div>
 
+      <ExpenseSummaryCards
+        totalKhr={detail?.totals?.totalKhr ?? 0}
+        totalUsd={detail?.totals?.totalUsd ?? 0}
+        count={items.length}
+        countLabel={t("donationPage.expenseEntries")}
+      />
+
       {error ? (
         <div className="mb-4 rounded-md border border-error/30 bg-error-bg px-4 py-3 text-sm text-error">
           {error}
@@ -130,8 +138,18 @@ export default function PersonExpenseDetail({ userId, onBack }) {
         />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-bg-page-white shadow-sm">
-        <table className="w-full min-w-[980px] border-collapse">
+      <div className="rounded-lg border border-border bg-bg-page-white shadow-sm">
+        <table className="w-full table-fixed border-collapse">
+          <colgroup>
+            <col style={{ width: "5%" }} />
+            <col style={{ width: "20%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "10%" }} />
+            <col style={{ width: "19%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "10%" }} />
+          </colgroup>
           <thead>
             <tr className="h-12 border-b border-border bg-bg-page-gray text-center text-xs font-medium text-text-secondary">
               {headers.map((header) => (
@@ -190,10 +208,9 @@ export default function PersonExpenseDetail({ userId, onBack }) {
         </table>
       </div>
 
-      <ExpenseTotalsCard
+      <ExpenseTotalsBox
         totalKhr={detail?.totals?.totalKhr ?? 0}
         totalUsd={detail?.totals?.totalUsd ?? 0}
-        label={t("donationPage.expenseTotal")}
       />
     </div>
   );

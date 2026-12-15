@@ -8,7 +8,9 @@ import Pagination from "@/components/navigation/Pagination";
 import { useLanguage } from "@/context/LanguageContext";
 
 import {
-  ExpenseTotalsCard,
+  ExpenseSummaryCards,
+  ExpenseTotalsBox,
+  PeopleIcon,
   buildQuery,
   expenseFetch,
   formatKhr,
@@ -97,6 +99,14 @@ export default function PeopleExpenseList({ onViewDetail }) {
 
   return (
     <div>
+      <ExpenseSummaryCards
+        totalKhr={people.totals?.totalKhr ?? 0}
+        totalUsd={people.totals?.totalUsd ?? 0}
+        count={people.items.length}
+        countLabel={t("donationPage.expensePerson")}
+        countIcon={PeopleIcon}
+      />
+
       {error ? (
         <div className="mb-4 rounded-md border border-error/30 bg-error-bg px-4 py-3 text-sm text-error">
           {error}
@@ -124,8 +134,17 @@ export default function PeopleExpenseList({ onViewDetail }) {
         />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-bg-page-white shadow-sm">
-        <table className="w-full min-w-[820px] border-collapse">
+      <div className="rounded-lg border border-border bg-bg-page-white shadow-sm">
+        <table className="w-full table-fixed border-collapse">
+          <colgroup>
+            <col style={{ width: "6%" }} />
+            <col style={{ width: "24%" }} />
+            <col style={{ width: "22%" }} />
+            <col style={{ width: "13%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "9%" }} />
+            <col style={{ width: "15%" }} />
+          </colgroup>
           <thead>
             <tr className="h-12 border-b border-border bg-bg-page-gray text-center text-xs font-medium text-text-secondary">
               {headers.map((header) => (
@@ -180,10 +199,9 @@ export default function PeopleExpenseList({ onViewDetail }) {
         </table>
       </div>
 
-      <ExpenseTotalsCard
+      <ExpenseTotalsBox
         totalKhr={people.totals?.totalKhr ?? 0}
         totalUsd={people.totals?.totalUsd ?? 0}
-        label={t("donationPage.expenseTotal")}
       />
 
       <Pagination currentPage={safePage} totalPages={totalPages} onPageChange={setPage} />

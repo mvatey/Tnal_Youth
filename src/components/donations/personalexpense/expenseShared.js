@@ -1,9 +1,12 @@
 "use client";
 
-import { Banknote, CircleDollarSign, FileText } from "lucide-react";
+import { Banknote, CircleDollarSign, Receipt, Users } from "lucide-react";
 
 import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
+import DonationTotalsCard from "@/components/donations/DonationTotalsCard";
+import ReceiptButton from "@/components/donations/ReceiptButton";
 import { useLanguage } from "@/context/LanguageContext";
+import useUsdKhrExchangeRate from "@/lib/useUsdKhrExchangeRate";
 
 const API = "/api/backend/personal-expenses";
 
@@ -63,16 +66,15 @@ export function todayIso() {
   ).padStart(2, "0")}`;
 }
 
-// The total card: riel and USD side by side, never converted into each other.
-export function ExpenseTotalsCard({ totalKhr, totalUsd, label }) {
+// The summary cards at the top of the tab: riel and USD totals (never
+// converted into each other) plus a count -- entries for one person's
+// expenses, people for the list.
+export function ExpenseSummaryCards({ totalKhr, totalUsd, count, countLabel, countIcon }) {
   const { t } = useLanguage();
 
   return (
-    <div className="mt-4">
-      {label ? (
-        <p className="mb-2 text-sm font-semibold text-text-primary">{label}</p>
-      ) : null}
-      <StatCardGrid minCardWidth={240}>
+    <div className="mb-4">
+      <StatCardGrid minCardWidth={220}>
         <StatCard
           icon={Banknote}
           label={t("donationPage.expenseTotalKhr")}
@@ -87,23 +89,49 @@ export function ExpenseTotalsCard({ totalKhr, totalUsd, label }) {
           iconColor="text-success"
           iconBg="bg-success-bg"
         />
+        <StatCard
+          icon={countIcon || Receipt}
+          label={countLabel}
+          value={String(count ?? 0)}
+          iconColor="text-primary"
+          iconBg="bg-secondary-light"
+        />
       </StatCardGrid>
     </div>
   );
 }
 
-// A saved attachment, opened in a new tab like a donation receipt.
+export { Users as PeopleIcon };
+
+// The total box under the table -- the same one the donation and activity
+// income/expense pages use: riel, dollar, then a combined dollar total
+// (riel converted at the current exchange rate).
+export function ExpenseTotalsBox({ totalKhr, totalUsd }) {
+  const { t } = useLanguage();
+  const rate = useUsdKhrExchangeRate();
+
+  const khr = Number(totalKhr) || 0;
+  const usd = Number(totalUsd) || 0;
+  const combined = usd + (rate ? khr / rate : 0);
+
+  return (
+    <DonationTotalsCard
+      title={t("donationPage.expenseTotal")}
+      riel={khr}
+      dollar={usd}
+      total={combined}
+      rielLabel={t("donationPage.expenseTotalKhr")}
+      dollarLabel={t("donationPage.expenseTotalUsd")}
+    />
+  );
+}
+
+// A saved receipt, opened in a new tab like a donation receipt.
 export function FileLink({ file }) {
   return (
-    <a
-      href={`/api/backend/files/${file.id}/content`}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={file.originalName || file.name}
-      className="inline-flex max-w-[150px] items-center gap-1 rounded-md border border-secondary/20 bg-bg-page-white px-2 py-1 text-xs text-secondary transition hover:bg-secondary-light"
-    >
-      <FileText size={13} className="shrink-0" />
-      <span className="truncate">{file.originalName || file.name || `#${file.id}`}</span>
-    </a>
+    <ReceiptButton
+      receiptFileId={file.id}
+      label={file.originalName || file.name || `#${file.id}`}
+    />
   );
 }

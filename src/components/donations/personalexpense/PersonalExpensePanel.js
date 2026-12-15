@@ -15,8 +15,8 @@ import PersonExpenseDetail from "./PersonExpenseDetail";
 // A plain member goes straight to their own editable grid. An admin, branch
 // leader or secretary starts on the list of people who have recorded
 // expenses (everyone for admin, their branches' people otherwise), can open
-// anyone's details read-only, and can switch to their own grid with My
-// expenses. A viewer only reads the list.
+// anyone's details read-only, and (branch leader/secretary) can switch to
+// their own grid with My expenses. Admin and viewer only read the list.
 export default function PersonalExpensePanel() {
   const { t } = useLanguage();
   const { member: currentMember, loading } = useCurrentMember();
@@ -28,7 +28,8 @@ export default function PersonalExpensePanel() {
   const isViewer = role === "viewer";
   const seesPeople =
     isViewer || ["admin", "secretary", "branch_leader"].includes(viewRole);
-  const canRecordOwn = !isViewer;
+  // Viewers only read, and admin only reviews other people's expenses.
+  const canRecordOwn = !isViewer && role !== "admin" && viewRole !== "admin";
 
   if (loading && !currentMember) {
     return null;

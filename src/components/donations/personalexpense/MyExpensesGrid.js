@@ -1,16 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CloudUpload, Plus, Search, Trash2, X } from "lucide-react";
+import { CloudUpload, FileText, Plus, Search, Trash2, X } from "lucide-react";
 
 import DateRangePicker from "@/components/forms/DateRangePicker";
+import FormDate from "@/components/forms/FormDate";
 import SaveButton from "@/components/forms/SaveButton";
 import SaveAlert from "@/components/forms/savealert";
+import SearchableSelect from "@/components/forms/SearchableSelect";
 import { useLanguage } from "@/context/LanguageContext";
 import { describeUploadError } from "@/lib/uploadErrors";
 
 import {
-  ExpenseTotalsCard,
+  ExpenseSummaryCards,
+  ExpenseTotalsBox,
   FileLink,
   expenseFetch,
   pickLocale,
@@ -18,7 +21,11 @@ import {
 } from "./expenseShared";
 
 const inputClass =
-  "h-[34px] w-full rounded-lg border border-border bg-bg-page-white px-2 text-xs text-text-primary outline-none transition focus:border-secondary";
+  "h-[34px] w-full min-w-0 rounded-lg border border-border bg-bg-page-white px-2 text-xs text-text-primary outline-none transition focus:border-secondary disabled:bg-bg-page-gray";
+
+// Column widths add up to 100%, so the table always fits its box and never
+// needs a horizontal scrollbar.
+const COLUMN_WIDTHS = ["4%", "17%", "11%", "10%", "9%", "17%", "13%", "10%", "9%"];
 
 function toRow(item, nextKey) {
   return {
@@ -52,7 +59,7 @@ function blankRow(nextKey) {
   };
 }
 
-export default function MyExpensesGrid({ readOnly = false }) {
+export default function MyExpensesGrid() {
   const { t, locale } = useLanguage();
 
   const keyCounter = useRef(0);
@@ -142,6 +149,20 @@ export default function MyExpensesGrid({ readOnly = false }) {
       return found ? pickLocale(locale, found.titleKm, found.titleEn) : "";
     },
     [activities, locale],
+  );
+
+  // "None" first, then the activities -- the picker has a search box, so a
+  // long list is still quick to get through.
+  const activityOptions = useMemo(
+    () => [
+      { value: "", labelKm: t("donationPage.expenseNoActivity"), labelEn: t("donationPage.expenseNoActivity") },
+      ...activities.map((activity) => ({
+        value: String(activity.id),
+        labelKm: activity.titleKm || activity.titleEn || `#${activity.id}`,
+        labelEn: activity.titleEn || activity.titleKm || `#${activity.id}`,
+      })),
+    ],
+    [activities, t],
   );
 
   // Only rows that pass the search and date filters are shown. New and
@@ -315,7 +336,7 @@ export default function MyExpensesGrid({ readOnly = false }) {
     t("donationPage.expenseActivity"),
     t("donationPage.expenseDate"),
     t("donationPage.expenseAttachments"),
-    ...(readOnly ? [] : [t("donationPage.action")]),
+    t("donationPage.action"),
   ];
 
   return (
@@ -325,6 +346,13 @@ export default function MyExpensesGrid({ readOnly = false }) {
           <SaveAlert message={t("donationPage.expenseSaved")} />
         </div>
       )}
+
+      <ExpenseSummaryCards
+        totalKhr={totals.khr}
+        totalUsd={totals.usd}
+        count={visibleRows.length}
+        countLabel={t("donationPage.expenseEntries")}
+      />
 
       {error ? (
         <div className="mb-4 rounded-md border border-error/30 bg-error-bg px-4 py-3 text-sm text-error">
@@ -353,12 +381,18 @@ export default function MyExpensesGrid({ readOnly = false }) {
         />
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-bg-page-white shadow-sm">
-        <table className="w-full min-w-[1180px] border-collapse">
+      <div className="rounded-lg border border-border bg-bg-page-white shadow-sm">
+        <table className="w-full table-fixed border-collapse">
+          <colgroup>
+            {COLUMN_WIDTHS.map((width, index) => (
+              <col key={index} style={{ width }} />
+            ))}
+          </colgroup>
+
           <thead>
             <tr className="h-12 border-b border-border bg-bg-page-gray text-center text-xs font-medium text-text-secondary">
               {headers.map((header, index) => (
-                <th key={`${header}-${index}`} className="px-3">
+                <th key={`${header}-${index}`} className="px-1.5">
                   {header}
                 </th>
               ))}
@@ -370,26 +404,24 @@ export default function MyExpensesGrid({ readOnly = false }) {
               visibleRows.map((row, index) => (
                 <tr
                   key={row.key}
-                  className="border-b border-border text-center text-sm text-text-secondary align-top last:border-b-0"
+                  className="border-b border-border text-center align-top text-sm text-text-secondary last:border-b-0"
                 >
-                  <td className="px-3 pt-4">{index + 1}</td>
+                  <td className="px-1.5 pt-4">{index + 1}</td>
 
-                  <td className="min-w-[200px] px-2 py-2">
+                  <td className="px-1.5 py-2">
                     <input
                       className={inputClass}
                       value={row.name}
-                      disabled={readOnly}
                       maxLength={255}
                       onChange={(event) => updateRow(row.key, { name: event.target.value })}
                       placeholder={t("donationPage.expenseNamePlaceholder")}
                     />
                   </td>
 
-                  <td className="min-w-[140px] px-2 py-2">
+                  <td className="px-1.5 py-2">
                     <select
                       className={inputClass}
                       value={row.categoryId}
-                      disabled={readOnly}
                       onChange={(event) => updateRow(row.key, { categoryId: event.target.value })}
                     >
                       <option value="">{t("donationPage.expenseCategoryPlaceholder")}</option>
@@ -401,7 +433,7 @@ export default function MyExpensesGrid({ readOnly = false }) {
                     </select>
                   </td>
 
-                  <td className="min-w-[110px] px-2 py-2">
+                  <td className="px-1.5 py-2">
                     <input
                       className={inputClass}
                       type="number"
@@ -409,13 +441,12 @@ export default function MyExpensesGrid({ readOnly = false }) {
                       step="100"
                       inputMode="decimal"
                       value={row.amountKhr}
-                      disabled={readOnly}
                       onChange={(event) => updateRow(row.key, { amountKhr: event.target.value })}
                       placeholder="0"
                     />
                   </td>
 
-                  <td className="min-w-[110px] px-2 py-2">
+                  <td className="px-1.5 py-2">
                     <input
                       className={inputClass}
                       type="number"
@@ -423,67 +454,64 @@ export default function MyExpensesGrid({ readOnly = false }) {
                       step="0.01"
                       inputMode="decimal"
                       value={row.amountUsd}
-                      disabled={readOnly}
                       onChange={(event) => updateRow(row.key, { amountUsd: event.target.value })}
                       placeholder="0.00"
                     />
                   </td>
 
-                  <td className="min-w-[180px] px-2 py-2">
-                    <select
-                      className={inputClass}
+                  <td className="px-1.5 py-2 text-left">
+                    <SearchableSelect
+                      name={`expense-activity-${row.key}`}
                       value={row.activityId}
-                      disabled={readOnly}
-                      onChange={(event) => updateRow(row.key, { activityId: event.target.value })}
-                    >
-                      <option value="">{t("donationPage.expenseNoActivity")}</option>
-                      {activities.map((activity) => (
-                        <option key={activity.id} value={activity.id}>
-                          {pickLocale(locale, activity.titleKm, activity.titleEn)}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-
-                  <td className="min-w-[140px] px-2 py-2">
-                    <input
-                      className={inputClass}
-                      type="date"
-                      value={row.spentOn}
-                      disabled={readOnly}
-                      onChange={(event) => updateRow(row.key, { spentOn: event.target.value })}
+                      options={activityOptions}
+                      placeholder={t("donationPage.expenseNoActivity")}
+                      searchPlaceholder={t("donationPage.expenseActivity")}
+                      hideScrollbar
+                      autoWidth
+                      onChange={(event) =>
+                        updateRow(row.key, { activityId: event.target.value })
+                      }
                     />
                   </td>
 
-                  <td className="min-w-[200px] px-2 py-2">
+                  <td className="px-1.5 py-2 text-left">
+                    <FormDate
+                      name={`expense-date-${row.key}`}
+                      value={row.spentOn}
+                      onChange={(event) =>
+                        updateRow(row.key, { spentOn: event.target.value })
+                      }
+                    />
+                  </td>
+
+                  <td className="px-1.5 py-2">
                     <div className="flex flex-wrap items-center justify-center gap-1.5">
                       {row.files.map((file) => (
-                        <span key={file.id} className="inline-flex items-center gap-1">
+                        <span key={file.id} className="group relative inline-flex">
                           <FileLink file={file} />
-                          {!readOnly && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateRow(row.key, {
-                                  files: row.files.filter((item) => item.id !== file.id),
-                                })
-                              }
-                              className="rounded-full p-0.5 text-text-mute transition hover:text-error"
-                              aria-label={t("donationPage.expenseRemoveFile")}
-                              title={t("donationPage.expenseRemoveFile")}
-                            >
-                              <X size={12} />
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateRow(row.key, {
+                                files: row.files.filter((item) => item.id !== file.id),
+                              })
+                            }
+                            className="absolute -right-1.5 -top-1.5 hidden h-4 w-4 items-center justify-center rounded-full bg-error text-white shadow group-hover:flex"
+                            aria-label={t("donationPage.expenseRemoveFile")}
+                            title={t("donationPage.expenseRemoveFile")}
+                          >
+                            <X size={10} strokeWidth={3} />
+                          </button>
                         </span>
                       ))}
 
                       {row.newFiles.map((file, fileIndex) => (
                         <span
                           key={`${file.name}-${fileIndex}`}
-                          className="inline-flex max-w-[150px] items-center gap-1 rounded-md border border-dashed border-secondary/40 bg-secondary-light px-2 py-1 text-xs text-secondary"
+                          title={file.name}
+                          className="group relative inline-flex h-8 w-8 items-center justify-center rounded-md border border-dashed border-secondary/50 bg-secondary-light text-secondary"
                         >
-                          <span className="truncate">{file.name}</span>
+                          <FileText size={16} strokeWidth={2.2} />
                           <button
                             type="button"
                             onClick={() =>
@@ -491,57 +519,56 @@ export default function MyExpensesGrid({ readOnly = false }) {
                                 newFiles: row.newFiles.filter((_, i) => i !== fileIndex),
                               })
                             }
-                            className="shrink-0 rounded-full text-text-mute transition hover:text-error"
+                            className="absolute -right-1.5 -top-1.5 hidden h-4 w-4 items-center justify-center rounded-full bg-error text-white shadow group-hover:flex"
                             aria-label={t("donationPage.expenseRemoveFile")}
+                            title={t("donationPage.expenseRemoveFile")}
                           >
-                            <X size={12} />
+                            <X size={10} strokeWidth={3} />
                           </button>
                         </span>
                       ))}
 
-                      {!readOnly && (
-                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-border bg-bg-page-gray px-2 py-1 text-xs text-text-secondary transition hover:border-secondary hover:text-secondary">
-                          <CloudUpload size={13} />
-                          {t("donationPage.expenseAttachFiles")}
-                          <input
-                            type="file"
-                            multiple
-                            className="sr-only"
-                            accept="image/*,.pdf,.doc,.docx"
-                            onChange={(event) => {
-                              addFiles(row, event.target.files);
-                              event.target.value = "";
-                            }}
-                          />
-                        </label>
-                      )}
+                      <label
+                        title={t("donationPage.expenseAttachFiles")}
+                        className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border bg-bg-page-gray text-text-secondary transition hover:border-secondary hover:text-secondary"
+                      >
+                        <CloudUpload size={16} />
+                        <input
+                          type="file"
+                          multiple
+                          className="sr-only"
+                          accept="image/*,.pdf,.doc,.docx"
+                          onChange={(event) => {
+                            addFiles(row, event.target.files);
+                            event.target.value = "";
+                          }}
+                        />
+                      </label>
                     </div>
                   </td>
 
-                  {!readOnly && (
-                    <td className="px-3 pt-3">
-                      <div className="inline-flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => addRowAfter(row.key)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-success transition hover:bg-success-bg"
-                          aria-label={t("donationPage.expenseAddRow")}
-                          title={t("donationPage.expenseAddRow")}
-                        >
-                          <Plus size={18} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeRow(row)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-error transition hover:bg-error-bg"
-                          aria-label={t("donationPage.expenseRemoveRow")}
-                          title={t("donationPage.expenseRemoveRow")}
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  )}
+                  <td className="px-1.5 pt-2">
+                    <div className="inline-flex items-center justify-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => addRowAfter(row.key)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-success transition hover:bg-success-bg"
+                        aria-label={t("donationPage.expenseAddRow")}
+                        title={t("donationPage.expenseAddRow")}
+                      >
+                        <Plus size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeRow(row)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-error transition hover:bg-error-bg"
+                        aria-label={t("donationPage.expenseRemoveRow")}
+                        title={t("donationPage.expenseRemoveRow")}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
 
@@ -553,16 +580,14 @@ export default function MyExpensesGrid({ readOnly = false }) {
                 >
                   <p>{t("donationPage.expenseNoData")}</p>
 
-                  {!readOnly && (
-                    <button
-                      type="button"
-                      onClick={() => addRowAfter(null)}
-                      className="mt-3 inline-flex h-[34px] items-center justify-center gap-2 rounded-lg bg-green-600 px-4 text-xs font-medium text-white shadow-sm transition hover:bg-emerald-700"
-                    >
-                      <Plus size={16} />
-                      {t("donationPage.expenseAddRow")}
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => addRowAfter(null)}
+                    className="mt-3 inline-flex h-[34px] items-center justify-center gap-2 rounded-lg bg-green-600 px-4 text-xs font-medium text-white shadow-sm transition hover:bg-emerald-700"
+                  >
+                    <Plus size={16} />
+                    {t("donationPage.expenseAddRow")}
+                  </button>
                 </td>
               </tr>
             )}
@@ -570,27 +595,21 @@ export default function MyExpensesGrid({ readOnly = false }) {
         </table>
       </div>
 
-      <ExpenseTotalsCard
-        totalKhr={totals.khr}
-        totalUsd={totals.usd}
-        label={t("donationPage.expenseTotal")}
-      />
+      <ExpenseTotalsBox totalKhr={totals.khr} totalUsd={totals.usd} />
 
-      {!readOnly && (
-        <div className="mt-8 flex items-center justify-end gap-4">
-          {hasUnsaved && (
-            <span className="text-xs text-text-secondary">
-              {t("donationPage.expenseUnsaved")}
-            </span>
-          )}
+      <div className="mt-8 flex items-center justify-end gap-4">
+        {hasUnsaved && (
+          <span className="text-xs text-text-secondary">
+            {t("donationPage.expenseUnsaved")}
+          </span>
+        )}
 
-          <SaveButton
-            type="button"
-            onClick={handleSave}
-            disabled={saving || loading || !hasUnsaved}
-          />
-        </div>
-      )}
+        <SaveButton
+          type="button"
+          onClick={handleSave}
+          disabled={saving || loading || !hasUnsaved}
+        />
+      </div>
     </div>
   );
 }
