@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Building2, FileCheck2, MapPin, Users, Venus } from "lucide-react";
+import Link from "next/link";
+import { Building2, FileCheck2, List, MapPin, Users, Venus } from "lucide-react";
 
 import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
 import SearchableSelect from "@/components/forms/SearchableSelect";
@@ -266,6 +267,7 @@ export default function BranchReportPanel() {
     t("reportPage.female"),
     t("reportPage.registeredByLaw"),
     t("reportPage.hasLocation"),
+    t("branchPage.actions"),
   ];
 
   const totals = report.totals || {
@@ -356,13 +358,14 @@ export default function BranchReportPanel() {
       <div className="rounded-lg border border-border bg-bg-page-white shadow-sm">
         <table className="w-full table-fixed border-collapse">
           <colgroup>
-            <col style={{ width: "6%" }} />
-            <col style={{ width: "26%" }} />
-            <col style={{ width: "18%" }} />
+            <col style={{ width: "5%" }} />
+            <col style={{ width: "22%" }} />
+            <col style={{ width: "16%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "8%" }} />
             <col style={{ width: "13%" }} />
-            <col style={{ width: "9%" }} />
-            <col style={{ width: "14%" }} />
-            <col style={{ width: "14%" }} />
+            <col style={{ width: "12%" }} />
+            <col style={{ width: "13%" }} />
           </colgroup>
 
           <thead>
@@ -404,6 +407,15 @@ export default function BranchReportPanel() {
                       yesLabel={t("reportPage.yes")}
                       noLabel={t("reportPage.noValue")}
                     />
+                  </td>
+                  <td className="px-3">
+                    <Link
+                      href={`/branch/${row.id}`}
+                      className="mx-auto flex h-[22px] w-fit items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] bg-primary px-3 text-[10px] font-Regular text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-sm active:translate-y-0"
+                    >
+                      <List size={14} />
+                      {t("activityPage.detail")}
+                    </Link>
                   </td>
                 </tr>
               ))}
