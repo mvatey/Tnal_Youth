@@ -79,15 +79,6 @@ export default function PersonExpenseDetail({ userId, onBack }) {
     t("donationPage.expenseAttachments"),
   ];
 
-  const person = detail
-    ? [
-        pickLocale(locale, detail.nameKm, detail.nameEn),
-        pickLocale(locale, detail.branchNameKm, detail.branchNameEn),
-      ]
-        .filter(Boolean)
-        .join(" — ")
-    : "";
-
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -99,8 +90,6 @@ export default function PersonExpenseDetail({ userId, onBack }) {
           <ArrowLeft size={15} />
           {t("donationPage.expenseBack")}
         </button>
-
-        <h2 className="text-base font-semibold text-secondary">{person}</h2>
       </div>
 
       <ExpenseSummaryCards
@@ -170,7 +159,8 @@ export default function PersonExpenseDetail({ userId, onBack }) {
                   <td className="whitespace-nowrap px-4 py-3">{formatKhr(item.amountKhr)} ៛</td>
                   <td className="whitespace-nowrap px-4 py-3">${formatUsd(item.amountUsd)}</td>
                   <td className="px-4 py-3">
-                    {pickLocale(locale, item.activityTitleKm, item.activityTitleEn) || "-"}
+                    {pickLocale(locale, item.activityTitleKm, item.activityTitleEn) ||
+                      t("donationPage.expenseNoActivity")}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3">
                     {formatDateWithMonth(item.spentOn, locale)}

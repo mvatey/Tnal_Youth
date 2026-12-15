@@ -6,6 +6,8 @@ import { Wallet } from "lucide-react";
 import useCurrentMember from "@/hooks/useCurrentMember";
 import { useLanguage } from "@/context/LanguageContext";
 
+import { pickLocale } from "./expenseShared";
+
 import MyExpensesGrid from "./MyExpensesGrid";
 import PeopleExpenseList from "./PeopleExpenseList";
 import PersonExpenseDetail from "./PersonExpenseDetail";
@@ -18,10 +20,10 @@ import PersonExpenseDetail from "./PersonExpenseDetail";
 // anyone's details read-only, and (branch leader/secretary) can switch to
 // their own grid with My expenses. Admin and viewer only read the list.
 export default function PersonalExpensePanel() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const { member: currentMember, loading } = useCurrentMember();
 
-  const [view, setView] = useState({ name: "people", userId: null });
+  const [view, setView] = useState({ name: "people", userId: null, person: null });
 
   const role = currentMember?.role;
   const viewRole = currentMember?.effectiveRole || role;
@@ -36,6 +38,7 @@ export default function PersonalExpensePanel() {
   }
 
   let title = t("donationPage.personalExpenseTitle");
+  let subtitle = "";
   let body;
 
   if (!seesPeople) {
@@ -44,6 +47,13 @@ export default function PersonalExpensePanel() {
     title = t("donationPage.myExpenses");
     body = <MyExpensesGrid onBack={() => setView({ name: "people", userId: null })} />;
   } else if (view.name === "detail") {
+    // Whose expenses these are, next to the page title.
+    subtitle = [
+      pickLocale(locale, view.person?.nameKm, view.person?.nameEn),
+      pickLocale(locale, view.person?.branchNameKm, view.person?.branchNameEn),
+    ]
+      .filter(Boolean)
+      .join(" — ");
     body = (
       <PersonExpenseDetail
         userId={view.userId}
@@ -54,7 +64,7 @@ export default function PersonalExpensePanel() {
     title = t("donationPage.personalExpensePeopleTitle");
     body = (
       <PeopleExpenseList
-        onViewDetail={(person) => setView({ name: "detail", userId: person.userId })}
+        onViewDetail={(person) => setView({ name: "detail", userId: person.userId, person })}
       />
     );
   }
@@ -62,7 +72,12 @@ export default function PersonalExpensePanel() {
   return (
     <section className="min-h-[650px] min-w-0 rounded-md border border-border bg-bg-page-white px-4 py-4 shadow-sm sm:px-7">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-base font-semibold text-secondary">{title}</h1>
+        <h1 className="text-base font-semibold text-secondary">
+          {title}
+          {subtitle ? (
+            <span className="ml-3 font-semibold text-text-primary">{subtitle}</span>
+          ) : null}
+        </h1>
 
         {seesPeople && canRecordOwn && view.name === "people" && (
           <button
