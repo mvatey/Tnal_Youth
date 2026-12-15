@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Building2, FileCheck2, List, MapPin, Users, Venus } from "lucide-react";
 
 import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
+import DownloadButton from "@/components/forms/save";
+import SaveAlert from "@/components/forms/savealert";
 import SearchableSelect from "@/components/forms/SearchableSelect";
 import Pagination from "@/components/navigation/Pagination";
 import { useLanguage } from "@/context/LanguageContext";
@@ -115,6 +117,8 @@ export default function BranchReportPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
+  const [downloading, setDownloading] = useState(false);
+  const [showDownloaded, setShowDownloaded] = useState(false);
 
   // Which pickers a level needs: a province branch only a province, a
   // district branch a province and district, a commune branch all three.
@@ -186,10 +190,8 @@ export default function BranchReportPanel() {
     };
   }, [districtId, t]);
 
-  // The table: every branch the filters match.
-  useEffect(() => {
-    let cancelled = false;
-
+  // What is filtered, as the query both the table and the file are built from.
+  const query = useMemo(() => {
     const params = new URLSearchParams();
 
     if (level) params.set("levelId", level);
@@ -197,7 +199,12 @@ export default function BranchReportPanel() {
     if (showDistrict && districtId) params.set("districtId", districtId);
     if (showCommune && communeId) params.set("communeId", communeId);
 
-    const query = params.toString();
+    return params.toString();
+  }, [level, provinceId, districtId, communeId, showDistrict, showCommune]);
+
+  // The table: every branch the filters match.
+  useEffect(() => {
+    let cancelled = false;
 
     setLoading(true);
     setError("");
@@ -228,7 +235,65 @@ export default function BranchReportPanel() {
     return () => {
       cancelled = true;
     };
-  }, [level, provinceId, districtId, communeId, showDistrict, showCommune, t]);
+  }, [query, t]);
+
+  useEffect(() => {
+    if (!showDownloaded) return undefined;
+
+    const id = window.setTimeout(() => setShowDownloaded(false), 3000);
+
+    return () => window.clearTimeout(id);
+  }, [showDownloaded]);
+
+  // The Excel file for what is on screen; its name (built from the filters)
+  // comes from the server.
+  async function handleDownload() {
+    if (downloading) return;
+
+    setDownloading(true);
+    setError("");
+
+    try {
+      const response = await fetch(
+        `/api/backend/reports/branches/table/download?${query ? `${query}&` : ""}lang=${locale}`,
+        { credentials: "include", cache: "no-store" },
+      );
+
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+
+        throw new Error(body?.message || t("common.downloadFailed"));
+      }
+
+      const header = response.headers.get("content-disposition") || "";
+      const encoded = header.match(/filename\*=UTF-8''([^;]+)/i);
+      let fileName = "branch-report.xlsx";
+
+      if (encoded) {
+        try {
+          fileName = decodeURIComponent(encoded[1]);
+        } catch {
+          // keep the fallback name
+        }
+      }
+
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      setShowDownloaded(true);
+    } catch (downloadError) {
+      setError(downloadError.message || t("common.downloadFailed"));
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   const levelOptions = useMemo(
     () => [
@@ -435,6 +500,19 @@ export default function BranchReportPanel() {
       </div>
 
       <Pagination currentPage={safePage} totalPages={totalPages} onPageChange={setPage} />
+
+      <div className="mt-8 flex justify-end">
+        <DownloadButton
+          onClick={handleDownload}
+          disabled={downloading || loading || report.items.length === 0}
+        />
+      </div>
+
+      {showDownloaded && (
+        <div className="fixed right-6 top-6 z-[100]">
+          <SaveAlert message={t("common.downloadSuccess")} />
+        </div>
+      )}
     </section>
   );
 }
