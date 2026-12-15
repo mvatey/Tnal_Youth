@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, X } from "lucide-react";
+import { Building2, Check, FileCheck2, MapPin, Users, Venus, X } from "lucide-react";
 
+import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
 import SearchableSelect from "@/components/forms/SearchableSelect";
 import Pagination from "@/components/navigation/Pagination";
 import { useLanguage } from "@/context/LanguageContext";
@@ -67,36 +68,48 @@ function YesNo({ value, yesLabel, noLabel }) {
   return <span className="text-xs text-text-mute">-</span>;
 }
 
-// The total box under the table, in the style of the money total box: one
-// line per figure, counted over every branch the filters match (not just the
-// page on screen).
-function BranchTotalsCard({ totals, t }) {
-  const lines = [
-    [t("reportPage.branchCount"), `${totals.branches}`],
-    [t("reportPage.totalMembers"), `${totals.totalMembers}`],
-    [t("reportPage.femaleOfAll"), `${totals.femaleMembers} / ${totals.totalMembers}`],
-    [t("reportPage.registeredOfAll"), `${totals.legallyRegistered} / ${totals.branches}`],
-    [t("reportPage.locationOfAll"), `${totals.hasLocation} / ${totals.branches}`],
-  ];
-
+// The summary cards above the table, counted over every branch the filters
+// match (not just the page on screen).
+function BranchSummaryCards({ totals, t }) {
   return (
-    <div
-      className="ml-auto mt-5 w-full max-w-[420px] rounded-lg border border-border bg-bg-page-white p-4"
-      aria-live="polite"
-    >
-      <h3 className="mb-3 font-bold text-secondary">{t("reportPage.totalTitle")}</h3>
-
-      <div className="space-y-2">
-        {lines.map(([label, value]) => (
-          <div
-            key={label}
-            className="flex justify-between gap-5 text-sm text-text-secondary"
-          >
-            <span>{label}</span>
-            <span className="font-semibold text-text-primary">{value}</span>
-          </div>
-        ))}
-      </div>
+    <div className="mb-4">
+      <StatCardGrid minCardWidth={200}>
+        <StatCard
+          icon={Building2}
+          label={t("reportPage.branchCount")}
+          value={String(totals.branches)}
+          iconColor="text-primary"
+          iconBg="bg-secondary-light"
+        />
+        <StatCard
+          icon={Users}
+          label={t("reportPage.totalMembers")}
+          value={String(totals.totalMembers)}
+          iconColor="text-secondary"
+          iconBg="bg-secondary-light"
+        />
+        <StatCard
+          icon={Venus}
+          label={t("reportPage.femaleOfAll")}
+          value={`${totals.femaleMembers} / ${totals.totalMembers}`}
+          iconColor="text-warning"
+          iconBg="bg-warning-bg"
+        />
+        <StatCard
+          icon={FileCheck2}
+          label={t("reportPage.registeredOfAll")}
+          value={`${totals.legallyRegistered} / ${totals.branches}`}
+          iconColor="text-success"
+          iconBg="bg-success-bg"
+        />
+        <StatCard
+          icon={MapPin}
+          label={t("reportPage.locationOfAll")}
+          value={`${totals.hasLocation} / ${totals.branches}`}
+          iconColor="text-primary"
+          iconBg="bg-secondary-light"
+        />
+      </StatCardGrid>
     </div>
   );
 }
@@ -279,6 +292,8 @@ export default function BranchReportPanel() {
 
   return (
     <section className="min-h-[650px] min-w-0 rounded-md border border-border bg-bg-page-white px-4 py-4 shadow-sm sm:px-7">
+      <BranchSummaryCards totals={totals} t={t} />
+
       {error ? (
         <div className="mb-4 rounded-md border border-error/30 bg-error-bg px-4 py-3 text-sm text-error">
           {error}
@@ -421,8 +436,6 @@ export default function BranchReportPanel() {
       </div>
 
       <Pagination currentPage={safePage} totalPages={totalPages} onPageChange={setPage} />
-
-      <BranchTotalsCard totals={totals} t={t} />
     </section>
   );
 }
