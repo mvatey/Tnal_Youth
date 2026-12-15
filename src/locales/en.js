@@ -160,8 +160,6 @@ const en = {
     myExpenses: "My expenses",
     expenseName: "Name of expense",
     expenseNamePlaceholder: "e.g. Fuel to Siem Reap",
-    expenseCategory: "Category",
-    expenseCategoryPlaceholder: "Select category",
     expenseKhr: "Riel (៛)",
     expenseUsd: "USD ($)",
     expenseActivity: "Event / activity",

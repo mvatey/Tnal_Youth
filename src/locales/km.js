@@ -160,8 +160,6 @@ const km = {
     myExpenses: "ចំណាយរបស់ខ្ញុំ",
     expenseName: "ឈ្មោះចំណាយ",
     expenseNamePlaceholder: "ឧទាហរណ៍ ប្រេងឥន្ធនៈទៅសៀមរាប",
-    expenseCategory: "ប្រភេទ",
-    expenseCategoryPlaceholder: "ជ្រើសរើសប្រភេទ",
     expenseKhr: "រៀល (៛)",
     expenseUsd: "ដុល្លារ ($)",
     expenseActivity: "កម្មវិធី",

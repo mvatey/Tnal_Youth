@@ -38,7 +38,6 @@ function toRow(item, nextKey) {
     key: nextKey(),
     id: item.id,
     name: item.name || "",
-    categoryId: item.categoryId == null ? "" : String(item.categoryId),
     amountKhr: Number(item.amountKhr) ? String(Number(item.amountKhr)) : "",
     amountUsd: Number(item.amountUsd) ? String(Number(item.amountUsd)) : "",
     activityId: item.activityId == null ? "" : String(item.activityId),
@@ -54,7 +53,6 @@ function blankRow(nextKey) {
     key: nextKey(),
     id: null,
     name: "",
-    categoryId: "",
     amountKhr: "",
     amountUsd: "",
     activityId: "",
@@ -336,7 +334,6 @@ export default function MyExpensesGrid({ onBack = null }) {
         payloadRows.push({
           id: row.id,
           name: row.name.trim(),
-          categoryId: row.categoryId === "" ? null : Number(row.categoryId),
           amountKhr: Number(row.amountKhr) || 0,
           amountUsd: Number(row.amountUsd) || 0,
           activityId: row.activityId === "" ? null : Number(row.activityId),
