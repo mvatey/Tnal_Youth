@@ -38,6 +38,13 @@ const ROUTE_ROLES = {
     "VIEWER",
   ],
 
+  "/report": [
+    "ADMIN",
+    "SECRETARY",
+    "BRANCH_LEADER",
+    "VIEWER",
+  ],
+
   "/document": [
     "ADMIN",
     "SECRETARY",
@@ -180,6 +187,7 @@ export const config = {
     "/member/:path*",
     "/activity/:path*",
     "/donation/:path*",
+    "/report/:path*",
     "/document/:path*",
     "/notification/:path*",
     "/myAcc/:path*",

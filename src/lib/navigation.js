@@ -66,6 +66,20 @@ export const NAV_ITEMS = [
     ],
   },
   {
+    id: "reports",
+    labelKey: "nav.reports",
+    label: "របាយការណ៍",
+    labelEn: "Reports",
+    href: "/report",
+    icon: "report",
+    roles: [
+      "admin",
+      "secretary",
+      "branch_leader",
+      "viewer",
+    ],
+  },
+  {
     id: "documents",
     labelKey: "nav.documents",
     label: "ឯកសារ",

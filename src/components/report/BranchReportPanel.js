@@ -1,0 +1,428 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Check, X } from "lucide-react";
+
+import SearchableSelect from "@/components/forms/SearchableSelect";
+import Pagination from "@/components/navigation/Pagination";
+import { useLanguage } from "@/context/LanguageContext";
+
+const ROWS_PER_PAGE = 10;
+
+// Branch level ids (see branch_levels): 1 province, 2 district, 3 commune.
+const LEVEL_PROVINCE = "1";
+const LEVEL_DISTRICT = "2";
+const LEVEL_COMMUNE = "3";
+
+async function getJson(path, fallbackMessage) {
+  const response = await fetch(path, {
+    credentials: "include",
+    cache: "no-store",
+  });
+  const body = await response.json().catch(() => null);
+
+  if (!response.ok || body?.success === false) {
+    throw new Error(body?.message || fallbackMessage);
+  }
+
+  return body?.data ?? body;
+}
+
+function toOptions(items) {
+  return (Array.isArray(items) ? items : []).map((item) => ({
+    ...item,
+    value: String(item.id),
+  }));
+}
+
+function pickName(locale, km, en) {
+  return locale === "en" ? en || km || "" : km || en || "";
+}
+
+function YesNo({ value, yesLabel, noLabel }) {
+  if (value === true) {
+    return (
+      <span
+        title={yesLabel}
+        aria-label={yesLabel}
+        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-success-bg text-success"
+      >
+        <Check size={14} strokeWidth={3} />
+      </span>
+    );
+  }
+
+  if (value === false) {
+    return (
+      <span
+        title={noLabel}
+        aria-label={noLabel}
+        className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-error-bg text-error"
+      >
+        <X size={14} strokeWidth={3} />
+      </span>
+    );
+  }
+
+  return <span className="text-xs text-text-mute">-</span>;
+}
+
+// The total box under the table, in the style of the money total box: one
+// line per figure, counted over every branch the filters match (not just the
+// page on screen).
+function BranchTotalsCard({ totals, t }) {
+  const lines = [
+    [t("reportPage.branchCount"), `${totals.branches}`],
+    [t("reportPage.totalMembers"), `${totals.totalMembers}`],
+    [t("reportPage.femaleOfAll"), `${totals.femaleMembers} / ${totals.totalMembers}`],
+    [t("reportPage.registeredOfAll"), `${totals.legallyRegistered} / ${totals.branches}`],
+    [t("reportPage.locationOfAll"), `${totals.hasLocation} / ${totals.branches}`],
+  ];
+
+  return (
+    <div
+      className="ml-auto mt-5 w-full max-w-[420px] rounded-lg border border-border bg-bg-page-white p-4"
+      aria-live="polite"
+    >
+      <h3 className="mb-3 font-bold text-secondary">{t("reportPage.totalTitle")}</h3>
+
+      <div className="space-y-2">
+        {lines.map(([label, value]) => (
+          <div
+            key={label}
+            className="flex justify-between gap-5 text-sm text-text-secondary"
+          >
+            <span>{label}</span>
+            <span className="font-semibold text-text-primary">{value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function BranchReportPanel() {
+  const { t, locale } = useLanguage();
+
+  const [level, setLevel] = useState("");
+  const [provinceId, setProvinceId] = useState("");
+  const [districtId, setDistrictId] = useState("");
+  const [communeId, setCommuneId] = useState("");
+
+  const [provinces, setProvinces] = useState([]);
+  const [districts, setDistricts] = useState([]);
+  const [communes, setCommunes] = useState([]);
+
+  const [report, setReport] = useState({ items: [], totals: null });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+
+  // Which pickers a level needs: a province branch only a province, a
+  // district branch a province and district, a commune branch all three.
+  // With no level every picker is there to narrow the full list.
+  const showDistrict = level !== LEVEL_PROVINCE;
+  const showCommune = level === "" || level === LEVEL_COMMUNE;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    getJson("/api/lookups/provinces", t("reportPage.loadFailed"))
+      .then((data) => {
+        if (!cancelled) setProvinces(toOptions(data));
+      })
+      .catch(() => {
+        if (!cancelled) setProvinces([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!provinceId) {
+      setDistricts([]);
+      return undefined;
+    }
+
+    getJson(
+      `/api/lookups/districts?provinceId=${encodeURIComponent(provinceId)}`,
+      t("reportPage.loadFailed"),
+    )
+      .then((data) => {
+        if (!cancelled) setDistricts(toOptions(data));
+      })
+      .catch(() => {
+        if (!cancelled) setDistricts([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [provinceId, t]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!districtId) {
+      setCommunes([]);
+      return undefined;
+    }
+
+    getJson(
+      `/api/lookups/communes?districtId=${encodeURIComponent(districtId)}`,
+      t("reportPage.loadFailed"),
+    )
+      .then((data) => {
+        if (!cancelled) setCommunes(toOptions(data));
+      })
+      .catch(() => {
+        if (!cancelled) setCommunes([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [districtId, t]);
+
+  // The table: every branch the filters match.
+  useEffect(() => {
+    let cancelled = false;
+
+    const params = new URLSearchParams();
+
+    if (level) params.set("levelId", level);
+    if (provinceId) params.set("provinceId", provinceId);
+    if (showDistrict && districtId) params.set("districtId", districtId);
+    if (showCommune && communeId) params.set("communeId", communeId);
+
+    const query = params.toString();
+
+    setLoading(true);
+    setError("");
+
+    getJson(
+      `/api/backend/reports/branches/table${query ? `?${query}` : ""}`,
+      t("reportPage.loadFailed"),
+    )
+      .then((data) => {
+        if (cancelled) return;
+
+        setReport({
+          items: Array.isArray(data?.items) ? data.items : [],
+          totals: data?.totals || null,
+        });
+        setPage(1);
+      })
+      .catch((loadError) => {
+        if (cancelled) return;
+
+        setReport({ items: [], totals: null });
+        setError(loadError.message || t("reportPage.loadFailed"));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [level, provinceId, districtId, communeId, showDistrict, showCommune, t]);
+
+  const levelOptions = useMemo(
+    () => [
+      { value: "", labelKm: t("reportPage.allLevels"), labelEn: t("reportPage.allLevels") },
+      { value: LEVEL_PROVINCE, labelKm: t("reportPage.levelProvince"), labelEn: t("reportPage.levelProvince") },
+      { value: LEVEL_DISTRICT, labelKm: t("reportPage.levelDistrict"), labelEn: t("reportPage.levelDistrict") },
+      { value: LEVEL_COMMUNE, labelKm: t("reportPage.levelCommune"), labelEn: t("reportPage.levelCommune") },
+    ],
+    [t],
+  );
+
+  const withAll = (options, allLabel) => [
+    { value: "", labelKm: allLabel, labelEn: allLabel },
+    ...options,
+  ];
+
+  const levelLabel = (levelId) => {
+    if (Number(levelId) === 1) return t("reportPage.levelProvince");
+    if (Number(levelId) === 2) return t("reportPage.levelDistrict");
+    if (Number(levelId) === 3) return t("reportPage.levelCommune");
+
+    return "";
+  };
+
+  const totalPages = Math.max(1, Math.ceil(report.items.length / ROWS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pageStart = (safePage - 1) * ROWS_PER_PAGE;
+  const pagedRows = report.items.slice(pageStart, pageStart + ROWS_PER_PAGE);
+
+  const headers = [
+    t("reportPage.no"),
+    t("reportPage.branchName"),
+    t("reportPage.totalMembers"),
+    t("reportPage.female"),
+    t("reportPage.registeredByLaw"),
+    t("reportPage.hasLocation"),
+  ];
+
+  const totals = report.totals || {
+    branches: 0,
+    totalMembers: 0,
+    femaleMembers: 0,
+    legallyRegistered: 0,
+    hasLocation: 0,
+  };
+
+  return (
+    <section className="min-h-[650px] min-w-0 rounded-md border border-border bg-bg-page-white px-4 py-4 shadow-sm sm:px-7">
+      {error ? (
+        <div className="mb-4 rounded-md border border-error/30 bg-error-bg px-4 py-3 text-sm text-error">
+          {error}
+        </div>
+      ) : null}
+
+      <div className="mb-4 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <SearchableSelect
+          name="report-branch-level"
+          value={level}
+          options={levelOptions}
+          placeholder={t("reportPage.branchLevel")}
+          filterTone
+          hideScrollbar
+          onChange={(event) => {
+            const next = event.target.value;
+
+            setLevel(next);
+
+            // A picker the new level does not use must not keep filtering.
+            if (next === LEVEL_PROVINCE) {
+              setDistrictId("");
+              setCommuneId("");
+            } else if (next === LEVEL_DISTRICT) {
+              setCommuneId("");
+            }
+          }}
+        />
+
+        <SearchableSelect
+          name="report-province"
+          value={provinceId}
+          options={withAll(provinces, t("reportPage.allProvinces"))}
+          placeholder={t("reportPage.province")}
+          filterTone
+          hideScrollbar
+          onChange={(event) => {
+            setProvinceId(event.target.value);
+            setDistrictId("");
+            setCommuneId("");
+          }}
+        />
+
+        {showDistrict && (
+          <SearchableSelect
+            name="report-district"
+            value={districtId}
+            options={withAll(districts, t("reportPage.allDistricts"))}
+            placeholder={t("reportPage.district")}
+            disabled={!provinceId}
+            filterTone
+            hideScrollbar
+            onChange={(event) => {
+              setDistrictId(event.target.value);
+              setCommuneId("");
+            }}
+          />
+        )}
+
+        {showCommune && (
+          <SearchableSelect
+            name="report-commune"
+            value={communeId}
+            options={withAll(communes, t("reportPage.allCommunes"))}
+            placeholder={t("reportPage.commune")}
+            disabled={!districtId}
+            filterTone
+            hideScrollbar
+            onChange={(event) => setCommuneId(event.target.value)}
+          />
+        )}
+      </div>
+
+      <div className="rounded-lg border border-border bg-bg-page-white shadow-sm">
+        <table className="w-full table-fixed border-collapse">
+          <colgroup>
+            <col style={{ width: "7%" }} />
+            <col style={{ width: "33%" }} />
+            <col style={{ width: "15%" }} />
+            <col style={{ width: "15%" }} />
+            <col style={{ width: "15%" }} />
+            <col style={{ width: "15%" }} />
+          </colgroup>
+
+          <thead>
+            <tr className="h-12 border-b border-border bg-bg-page-gray text-center text-xs font-medium text-text-secondary">
+              {headers.map((header) => (
+                <th key={header} className="px-3">
+                  {header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+
+          <tbody>
+            {!loading &&
+              pagedRows.map((row, index) => (
+                <tr
+                  key={row.id}
+                  className="h-12 border-b border-border text-center text-sm text-text-secondary last:border-b-0"
+                >
+                  <td className="px-3">{pageStart + index + 1}</td>
+                  <td className="px-3 text-left">
+                    <p className="truncate text-text-primary">
+                      {pickName(locale, row.nameKm, row.nameEn) || row.branchCode}
+                    </p>
+                    <p className="truncate text-xs text-text-mute">{levelLabel(row.levelId)}</p>
+                  </td>
+                  <td className="px-3">{row.totalMembers}</td>
+                  <td className="px-3">{row.femaleMembers}</td>
+                  <td className="px-3">
+                    <YesNo
+                      value={row.legallyRegistered}
+                      yesLabel={t("reportPage.yes")}
+                      noLabel={t("reportPage.noValue")}
+                    />
+                  </td>
+                  <td className="px-3">
+                    <YesNo
+                      value={row.hasLocation}
+                      yesLabel={t("reportPage.yes")}
+                      noLabel={t("reportPage.noValue")}
+                    />
+                  </td>
+                </tr>
+              ))}
+
+            {!loading && pagedRows.length === 0 && (
+              <tr>
+                <td
+                  colSpan={headers.length}
+                  className="py-10 text-center text-sm text-text-secondary"
+                >
+                  {t("reportPage.noData")}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <Pagination currentPage={safePage} totalPages={totalPages} onPageChange={setPage} />
+
+      <BranchTotalsCard totals={totals} t={t} />
+    </section>
+  );
+}

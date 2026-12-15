@@ -1,7 +1,7 @@
 // components/navigation/PageHeader.jsx
 "use client";
 import { usePathname } from "next/navigation";
-import { FaBuilding, FaUsers, FaUserShield, FaCalendarAlt, FaHandHoldingHeart, FaFileAlt, FaUserCircle, FaCog, FaBell} from "react-icons/fa";
+import { FaBuilding, FaUsers, FaUserShield, FaCalendarAlt, FaHandHoldingHeart, FaChartBar, FaFileAlt, FaUserCircle, FaCog, FaBell} from "react-icons/fa";
 import { NAV_ITEMS } from "@/lib/navigation";
 import ChartIcon from "@/components/ui/icons/chartIcon";
 import { useLanguage } from "@/context/LanguageContext";
@@ -13,6 +13,7 @@ const ICON_MAP = {
   userAccounts: FaUserShield,
   calendar: FaCalendarAlt,
   donation: FaHandHoldingHeart,
+  report: FaChartBar,
   file: FaFileAlt,
   profile: FaUserCircle,
   settings: FaCog,
