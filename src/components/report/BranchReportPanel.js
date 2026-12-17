@@ -7,16 +7,12 @@ import { Building2, FileCheck2, List, MapPin, Search, Users, Venus } from "lucid
 import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
 import DownloadButton from "@/components/forms/save";
 import SaveAlert from "@/components/forms/savealert";
-import SearchableSelect from "@/components/forms/SearchableSelect";
 import Pagination from "@/components/navigation/Pagination";
 import { useLanguage } from "@/context/LanguageContext";
 
-const ROWS_PER_PAGE = 10;
+import { BranchLocationSelects, useBranchLocationFilters } from "./BranchLocationFilters";
 
-// Branch level ids (see branch_levels): 1 province, 2 district, 3 commune.
-const LEVEL_PROVINCE = "1";
-const LEVEL_DISTRICT = "2";
-const LEVEL_COMMUNE = "3";
+const ROWS_PER_PAGE = 10;
 
 async function getJson(path, fallbackMessage) {
   const response = await fetch(path, {
@@ -30,13 +26,6 @@ async function getJson(path, fallbackMessage) {
   }
 
   return body?.data ?? body;
-}
-
-function toOptions(items) {
-  return (Array.isArray(items) ? items : []).map((item) => ({
-    ...item,
-    value: String(item.id),
-  }));
 }
 
 function pickName(locale, km, en) {
@@ -106,14 +95,7 @@ export default function BranchReportPanel() {
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [level, setLevel] = useState("");
-  const [provinceId, setProvinceId] = useState("");
-  const [districtId, setDistrictId] = useState("");
-  const [communeId, setCommuneId] = useState("");
-
-  const [provinces, setProvinces] = useState([]);
-  const [districts, setDistricts] = useState([]);
-  const [communes, setCommunes] = useState([]);
+  const location = useBranchLocationFilters();
 
   const [report, setReport] = useState({ items: [], totals: null });
   const [loading, setLoading] = useState(true);
@@ -121,76 +103,6 @@ export default function BranchReportPanel() {
   const [page, setPage] = useState(1);
   const [downloading, setDownloading] = useState(false);
   const [showDownloaded, setShowDownloaded] = useState(false);
-
-  // Which pickers a level needs: a province branch only a province, a
-  // district branch a province and district, a commune branch all three.
-  // With no level every picker is there to narrow the full list.
-  const showDistrict = level !== LEVEL_PROVINCE;
-  const showCommune = level === "" || level === LEVEL_COMMUNE;
-
-  useEffect(() => {
-    let cancelled = false;
-
-    getJson("/api/lookups/provinces", t("reportPage.loadFailed"))
-      .then((data) => {
-        if (!cancelled) setProvinces(toOptions(data));
-      })
-      .catch(() => {
-        if (!cancelled) setProvinces([]);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [t]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    if (!provinceId) {
-      setDistricts([]);
-      return undefined;
-    }
-
-    getJson(
-      `/api/lookups/districts?provinceId=${encodeURIComponent(provinceId)}`,
-      t("reportPage.loadFailed"),
-    )
-      .then((data) => {
-        if (!cancelled) setDistricts(toOptions(data));
-      })
-      .catch(() => {
-        if (!cancelled) setDistricts([]);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [provinceId, t]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    if (!districtId) {
-      setCommunes([]);
-      return undefined;
-    }
-
-    getJson(
-      `/api/lookups/communes?districtId=${encodeURIComponent(districtId)}`,
-      t("reportPage.loadFailed"),
-    )
-      .then((data) => {
-        if (!cancelled) setCommunes(toOptions(data));
-      })
-      .catch(() => {
-        if (!cancelled) setCommunes([]);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [districtId, t]);
 
   // Typing waits a moment before the table reloads.
   useEffect(() => {
@@ -204,13 +116,10 @@ export default function BranchReportPanel() {
     const params = new URLSearchParams();
 
     if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
-    if (level) params.set("levelId", level);
-    if (provinceId) params.set("provinceId", provinceId);
-    if (showDistrict && districtId) params.set("districtId", districtId);
-    if (showCommune && communeId) params.set("communeId", communeId);
+    new URLSearchParams(location.query).forEach((value, key) => params.set(key, value));
 
     return params.toString();
-  }, [debouncedSearch, level, provinceId, districtId, communeId, showDistrict, showCommune]);
+  }, [debouncedSearch, location.query]);
 
   // The table: every branch the filters match.
   useEffect(() => {
@@ -305,21 +214,6 @@ export default function BranchReportPanel() {
     }
   }
 
-  const levelOptions = useMemo(
-    () => [
-      { value: "", labelKm: t("reportPage.allLevels"), labelEn: t("reportPage.allLevels") },
-      { value: LEVEL_PROVINCE, labelKm: t("reportPage.levelProvince"), labelEn: t("reportPage.levelProvince") },
-      { value: LEVEL_DISTRICT, labelKm: t("reportPage.levelDistrict"), labelEn: t("reportPage.levelDistrict") },
-      { value: LEVEL_COMMUNE, labelKm: t("reportPage.levelCommune"), labelEn: t("reportPage.levelCommune") },
-    ],
-    [t],
-  );
-
-  const withAll = (options, allLabel) => [
-    { value: "", labelKm: allLabel, labelEn: allLabel },
-    ...options,
-  ];
-
   const levelLabel = (levelId) => {
     if (Number(levelId) === 1) return t("reportPage.levelProvince");
     if (Number(levelId) === 2) return t("reportPage.levelDistrict");
@@ -376,70 +270,7 @@ export default function BranchReportPanel() {
           </span>
         </label>
 
-        <SearchableSelect
-          name="report-branch-level"
-          value={level}
-          options={levelOptions}
-          placeholder={t("reportPage.branchLevel")}
-          filterTone
-          hideScrollbar
-          onChange={(event) => {
-            const next = event.target.value;
-
-            setLevel(next);
-
-            // A picker the new level does not use must not keep filtering.
-            if (next === LEVEL_PROVINCE) {
-              setDistrictId("");
-              setCommuneId("");
-            } else if (next === LEVEL_DISTRICT) {
-              setCommuneId("");
-            }
-          }}
-        />
-
-        <SearchableSelect
-          name="report-province"
-          value={provinceId}
-          options={withAll(provinces, t("reportPage.allProvinces"))}
-          placeholder={t("reportPage.province")}
-          filterTone
-          hideScrollbar
-          onChange={(event) => {
-            setProvinceId(event.target.value);
-            setDistrictId("");
-            setCommuneId("");
-          }}
-        />
-
-        {showDistrict && (
-          <SearchableSelect
-            name="report-district"
-            value={districtId}
-            options={withAll(districts, t("reportPage.allDistricts"))}
-            placeholder={t("reportPage.district")}
-            disabled={!provinceId}
-            filterTone
-            hideScrollbar
-            onChange={(event) => {
-              setDistrictId(event.target.value);
-              setCommuneId("");
-            }}
-          />
-        )}
-
-        {showCommune && (
-          <SearchableSelect
-            name="report-commune"
-            value={communeId}
-            options={withAll(communes, t("reportPage.allCommunes"))}
-            placeholder={t("reportPage.commune")}
-            disabled={!districtId}
-            filterTone
-            hideScrollbar
-            onChange={(event) => setCommuneId(event.target.value)}
-          />
-        )}
+        <BranchLocationSelects filters={location} />
       </div>
 
       <div className="rounded-lg border border-border bg-bg-page-white shadow-sm">
