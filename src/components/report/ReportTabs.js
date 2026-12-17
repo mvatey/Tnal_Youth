@@ -7,8 +7,8 @@ import { useLanguage } from "@/context/LanguageContext";
 
 const TABS = [
   { href: "/report/branch", labelKey: "reportPage.tabBranches" },
-  { href: "/report/member", labelKey: "reportPage.tabMembers" },
   { href: "/report/finance", labelKey: "reportPage.tabFinance" },
+  { href: "/report/member", labelKey: "reportPage.tabMembers" },
   { href: "/report/activity", labelKey: "reportPage.tabActivities" },
 ];
 

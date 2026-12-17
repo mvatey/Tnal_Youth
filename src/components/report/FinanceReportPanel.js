@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Building2, List, Scale, Search, TrendingDown, Wallet } from "lucide-react";
+import { Building2, HandCoins, List, Scale, Search, TrendingDown, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import {
@@ -77,7 +77,7 @@ function KindTabs({ kind, onChange, t }) {
 // (not just the page on screen). Monthly and sponsor donations show the total
 // in dollars (riel converted) and the dollars alone; activity donations show
 // money in, money out and what is left.
-function FinanceSummaryCards({ totals, hasExpense, t }) {
+function FinanceSummaryCards({ totals, hasExpense, kind, t }) {
   return (
     <div className="mb-4">
       <StatCardGrid minCardWidth={200}>
@@ -86,6 +86,13 @@ function FinanceSummaryCards({ totals, hasExpense, t }) {
           label={t("reportPage.branchCount")}
           value={String(totals.branches)}
           iconColor="text-primary"
+          iconBg="bg-secondary-light"
+        />
+        <StatCard
+          icon={HandCoins}
+          label={kind === "sponsor" ? t("reportPage.sponsorCount") : t("reportPage.donationCount")}
+          value={String(totals.donations)}
+          iconColor="text-secondary"
           iconBg="bg-secondary-light"
         />
         <StatCard
@@ -324,7 +331,7 @@ export default function FinanceReportPanel() {
     <section className="min-h-[650px] min-w-0 rounded-md border border-border bg-bg-page-white px-4 py-4 shadow-sm sm:px-7">
       <KindTabs kind={kind} onChange={setKind} t={t} />
 
-      <FinanceSummaryCards totals={totals} hasExpense={hasExpense} t={t} />
+      <FinanceSummaryCards totals={totals} hasExpense={hasExpense} kind={kind} t={t} />
 
       {error ? (
         <div className="mb-4 rounded-md border border-error/30 bg-error-bg px-4 py-3 text-sm text-error">
