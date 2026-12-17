@@ -19,6 +19,7 @@ import { useBranch } from "@/context/BranchContext";
 import { useLanguage } from "@/context/LanguageContext";
 import useBranchAreaFilter from "@/hooks/useBranchAreaFilter";
 
+import PersonalExpenseReportBody from "./PersonalExpenseReportBody";
 import { downloadReportFile, getJson, pickName } from "./reportShared";
 
 const ROWS_PER_PAGE = 10;
@@ -29,6 +30,7 @@ const KINDS = [
   { id: "monthly", labelKey: "donationPage.monthlyDonation", page: "/donation" },
   { id: "activity", labelKey: "donationPage.eventDonationTitle", page: "/donation/eventdonation" },
   { id: "sponsor", labelKey: "donationPage.sponsorDonations", page: "/donation/sponsor" },
+  { id: "personal", labelKey: "donationPage.personalExpense", page: "/donation/personalexpense" },
 ];
 
 const EMPTY_TOTALS = {
@@ -223,6 +225,8 @@ export default function FinanceReportPanel() {
 
   // The table: every branch the filters match.
   useEffect(() => {
+    if (kind === "personal") return undefined;
+
     let cancelled = false;
 
     setLoading(true);
@@ -330,6 +334,11 @@ export default function FinanceReportPanel() {
   return (
     <section className="min-h-[650px] min-w-0 rounded-md border border-border bg-bg-page-white px-4 py-4 shadow-sm sm:px-7">
       <KindTabs kind={kind} onChange={setKind} t={t} />
+
+      {kind === "personal" ? (
+        <PersonalExpenseReportBody />
+      ) : (
+      <>
 
       <FinanceSummaryCards totals={totals} hasExpense={hasExpense} kind={kind} t={t} />
 
@@ -492,6 +501,8 @@ export default function FinanceReportPanel() {
         <div className="fixed right-6 top-6 z-[100]">
           <SaveAlert message={t("common.downloadSuccess")} />
         </div>
+      )}
+      </>
       )}
     </section>
   );

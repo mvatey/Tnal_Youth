@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Wallet } from "lucide-react";
 
 import useCurrentMember from "@/hooks/useCurrentMember";
@@ -24,6 +24,16 @@ export default function PersonalExpensePanel() {
   const { member: currentMember, loading } = useCurrentMember();
 
   const [view, setView] = useState({ name: "people", userId: null, person: null });
+
+  // A link such as /donation/personalexpense?person=12 (the report's Detail
+  // button) opens that person's expenses straight away.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("person");
+
+    if (id && /^\d+$/.test(id)) {
+      setView({ name: "detail", userId: id, person: null });
+    }
+  }, []);
 
   const role = currentMember?.role;
   const viewRole = currentMember?.effectiveRole || role;
@@ -58,6 +68,13 @@ export default function PersonalExpensePanel() {
       <PersonExpenseDetail
         userId={view.userId}
         onBack={() => setView({ name: "people", userId: null })}
+        onLoaded={(data) =>
+          setView((current) =>
+            current.name === "detail" && !current.person
+              ? { ...current, person: data }
+              : current,
+          )
+        }
       />
     );
   } else {

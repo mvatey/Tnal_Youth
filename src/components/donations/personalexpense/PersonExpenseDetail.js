@@ -20,7 +20,7 @@ import {
 
 // One person's expenses, read-only, with the search and date filters. The
 // total card follows the filters.
-export default function PersonExpenseDetail({ userId, onBack }) {
+export default function PersonExpenseDetail({ userId, onBack, onLoaded }) {
   const { t, locale } = useLanguage();
 
   const [search, setSearch] = useState("");
@@ -53,7 +53,10 @@ export default function PersonExpenseDetail({ userId, onBack }) {
       t("donationPage.expenseLoadFailed"),
     )
       .then((data) => {
-        if (!cancelled) setDetail(data);
+        if (!cancelled) {
+          setDetail(data);
+          onLoaded?.(data);
+        }
       })
       .catch((loadError) => {
         if (!cancelled) setError(loadError.message || t("donationPage.expenseLoadFailed"));
@@ -65,6 +68,8 @@ export default function PersonExpenseDetail({ userId, onBack }) {
     return () => {
       cancelled = true;
     };
+    // onLoaded is only a notification; a new function each render must not refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, range.from, range.to, debouncedSearch, t]);
 
   const items = Array.isArray(detail?.items) ? detail.items : [];

@@ -136,6 +136,8 @@ const en = {
     spentUsd: "Spent (dollar)",
     incomeUsdCard: "Income ($)",
     spentUsdCard: "Spent ($)",
+    peopleCount: "People",
+    expenseCount: "Expenses",
     colDate: "Date",
     noActivities: "No activities match these filters.",
     income: "Income",
