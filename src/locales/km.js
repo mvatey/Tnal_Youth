@@ -757,6 +757,7 @@ const km = {
     areaLevelProvince: "ខេត្ត",
     areaLevelDistrict: "ស្រុក",
     areaLevelCommune: "ឃុំ",
+    areaLevelCountry: "ថ្នាក់ជាតិ",
     joinedDate: "ថ្ងៃខែឆ្នាំចូលរួម",
     memberLevel: "កម្រិតសមាជិក (កាំ)",
     selectMemberLevel: "ជ្រើសរើសកម្រិតសមាជិក",

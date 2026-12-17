@@ -1,5 +1,7 @@
 "use client";
 
+import useInitialBranchParam from "@/hooks/useInitialBranchParam";
+
 import { useEffect, useMemo, useState } from "react";
 import { CircleDollarSign, Users } from "lucide-react";
 import DonationTabs from "@/components/donations/DonationTabs";
@@ -130,6 +132,7 @@ export default function SponsorPage() {
   }, [isBranchScoped, globalSelectedBranch, accessibleBranches, currentMember?.branchId]);
 
   const [internalSelectedBranch, setInternalSelectedBranch] = useState("all");
+  useInitialBranchParam(setInternalSelectedBranch);
   const selectedBranch = isBranchScoped ? (effectiveBranchId ?? "all") : internalSelectedBranch;
   const setSelectedBranch = isBranchScoped ? () => {} : setInternalSelectedBranch;
 

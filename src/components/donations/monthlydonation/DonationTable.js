@@ -1,5 +1,7 @@
 "use client";
 
+import useInitialBranchParam from "@/hooks/useInitialBranchParam";
+
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 import FilterBar from "../../forms/FilterBar";
@@ -137,6 +139,7 @@ export default function DonationTable() {
   const [selectedYear, setSelectedYear] = useState("all");
   const [selectedMonth, setSelectedMonth] = useState("all");
   const [selectedBranch, setSelectedBranch] = useState("all");
+  useInitialBranchParam(setSelectedBranch);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

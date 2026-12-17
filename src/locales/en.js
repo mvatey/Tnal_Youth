@@ -757,6 +757,7 @@ const en = {
     areaLevelProvince: "Province",
     areaLevelDistrict: "District",
     areaLevelCommune: "Commune",
+    areaLevelCountry: "Country",
     joinedDate: "Joined date",
     memberLevel: "Member level",
     selectMemberLevel: "Select member level",

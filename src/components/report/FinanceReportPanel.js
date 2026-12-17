@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Building2, List, Scale, Search, TrendingDown, Wallet } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 import {
   formatKhr,
@@ -45,7 +46,7 @@ const EMPTY_TOTALS = {
 function KindTabs({ kind, onChange, t }) {
   return (
     <div
-      className="mb-4 flex gap-2 overflow-x-auto border-b border-border"
+      className="mb-4 inline-flex max-w-full gap-1 rounded-xl border border-border bg-bg-page-gray p-1"
       role="tablist"
     >
       {KINDS.map((item) => {
@@ -58,10 +59,10 @@ function KindTabs({ kind, onChange, t }) {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.id)}
-            className={`-mb-px h-10 whitespace-nowrap border-b-2 px-4 text-sm font-medium transition ${
+            className={`h-9 whitespace-nowrap rounded-lg px-5 text-sm transition ${
               active
-                ? "border-secondary text-secondary"
-                : "border-transparent text-text-secondary hover:text-text-primary"
+                ? "bg-secondary-light font-semibold text-secondary shadow-sm"
+                : "font-medium text-text-secondary hover:bg-bg-page-white hover:text-text-primary"
             }`}
           >
             {t(item.labelKey)}
@@ -133,7 +134,21 @@ function FinanceSummaryCards({ totals, hasExpense, t }) {
 export default function FinanceReportPanel() {
   const { t, locale } = useLanguage();
   const area = useBranchAreaFilter();
-  const { switchBranchAndOpen } = useBranch();
+  const router = useRouter();
+  const { switchBranchAndOpen, isBranchScoped, isAllBranchesView } = useBranch();
+
+  // A secretary / branch leader only ever sees their own branch, chosen in the
+  // sidebar, so the row's branch becomes the sidebar branch. Everyone else
+  // (admin, viewer, country staff on all branches) has the donation page's own
+  // branch filter, which the address presets.
+  function openBranchDonations(branchId) {
+    if (isBranchScoped && !isAllBranchesView) {
+      switchBranchAndOpen(branchId, detailPage);
+      return;
+    }
+
+    router.push(`${detailPage}?branch=${branchId}`);
+  }
 
   const [kind, setKind] = useState("monthly");
   const [search, setSearch] = useState("");
@@ -268,7 +283,7 @@ export default function FinanceReportPanel() {
   ];
 
   const widths = hasExpense
-    ? ["4%", "14%", "11%", "7%", "11%", "9%", "10%", "10%", "10%", "14%"]
+    ? ["4%", "13%", "11%", "8%", "10%", "9%", "11%", "11%", "10%", "13%"]
     : ["5%", "17%", "14%", "10%", "13%", "12%", "14%", "15%"];
 
   return (
@@ -283,8 +298,8 @@ export default function FinanceReportPanel() {
         </div>
       ) : null}
 
-      <div className="mb-4 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <label className="block h-[34px] w-full">
+      <div className="mb-4 flex flex-wrap items-start gap-3">
+        <label className="block h-[34px] w-full sm:w-[210px]">
           <span className="flex h-full items-center gap-2 rounded-lg border border-border bg-bg-page-white px-3 shadow-sm">
             <Search size={16} className="shrink-0 text-text-secondary" />
             <input
@@ -297,20 +312,25 @@ export default function FinanceReportPanel() {
         </label>
 
         {area.available && (
-          <BranchAreaFilter
-            areas={area.choices}
-            value={area.value}
-            onChange={area.setValue}
-            placeholder={t("memberPage.areaFilterPlaceholder")}
-          />
+          <div className="w-full sm:w-[190px]">
+            <BranchAreaFilter
+              includeCountry
+              areas={area.choices}
+              value={area.value}
+              onChange={area.setValue}
+              placeholder={t("memberPage.areaFilterPlaceholder")}
+            />
+          </div>
         )}
 
-        <DateRangePicker
-          name="report-finance-range"
-          value={range}
-          onChange={setRange}
-          placeholder={t("reportPage.dateRange")}
-        />
+        <div className="w-full sm:w-[320px]">
+          <DateRangePicker
+            name="report-finance-range"
+            value={range}
+            onChange={setRange}
+            placeholder={t("reportPage.dateRange")}
+          />
+        </div>
       </div>
 
       <div className="rounded-lg border border-border bg-bg-page-white shadow-sm">
@@ -324,7 +344,10 @@ export default function FinanceReportPanel() {
           <thead>
             <tr className="h-12 border-b border-border bg-bg-page-gray text-center text-xs font-medium text-text-secondary">
               {headers.map((header) => (
-                <th key={header} className="px-3">
+                <th
+                  key={header}
+                  className={`px-2 ${header.includes("($)") ? "whitespace-nowrap" : ""}`}
+                >
                   {header}
                 </th>
               ))}
@@ -370,7 +393,7 @@ export default function FinanceReportPanel() {
                   <td className="px-2">
                     <button
                       type="button"
-                      onClick={() => switchBranchAndOpen(row.id, detailPage)}
+                      onClick={() => openBranchDonations(row.id)}
                       className="mx-auto flex h-[22px] w-fit max-w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] bg-primary px-3 text-[10px] font-Regular text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-sm active:translate-y-0"
                     >
                       <List size={14} />

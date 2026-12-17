@@ -5,7 +5,7 @@ import { ChevronDown, ChevronLeft, Search, X } from "lucide-react";
 
 import { useLanguage } from "@/context/LanguageContext";
 
-const LEVEL_ORDER = { PROVINCE: 0, DISTRICT: 1, COMMUNE: 2 };
+const LEVEL_ORDER = { COUNTRY: -1, PROVINCE: 0, DISTRICT: 1, COMMUNE: 2 };
 
 const EMPTY = { mode: "", level: "", branchId: "" };
 
@@ -32,6 +32,9 @@ export default function BranchAreaFilter({
   onChange,
   placeholder,
   disabled = false,
+  // Offer "country" as a branch level too (the national branch and everything
+  // under it), for the report tabs.
+  includeCountry = false,
 }) {
   const { t } = useLanguage();
   const wrapperRef = useRef(null);
@@ -47,6 +50,7 @@ export default function BranchAreaFilter({
 
   const levelLabels = useMemo(
     () => ({
+      COUNTRY: t("memberPage.areaLevelCountry"),
       PROVINCE: t("memberPage.areaLevelProvince"),
       DISTRICT: t("memberPage.areaLevelDistrict"),
       COMMUNE: t("memberPage.areaLevelCommune"),
@@ -313,7 +317,10 @@ export default function BranchAreaFilter({
             )}
 
             {step === "level" &&
-              ["PROVINCE", "DISTRICT", "COMMUNE"].map((level) => (
+              (includeCountry
+                ? ["COUNTRY", "PROVINCE", "DISTRICT", "COMMUNE"]
+                : ["PROVINCE", "DISTRICT", "COMMUNE"]
+              ).map((level) => (
                 <button
                   key={level}
                   type="button"

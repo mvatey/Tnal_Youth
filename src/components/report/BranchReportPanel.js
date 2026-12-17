@@ -276,6 +276,7 @@ export default function BranchReportPanel() {
 
         {area.available && (
           <BranchAreaFilter
+            includeCountry
             areas={area.choices}
             value={area.value}
             onChange={area.setValue}

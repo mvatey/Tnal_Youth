@@ -247,8 +247,8 @@ export default function ActivityReportPanel() {
         </div>
       ) : null}
 
-      <div className="mb-4 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <label className="block h-[34px] w-full">
+      <div className="mb-4 flex flex-wrap items-start gap-3">
+        <label className="block h-[34px] w-full sm:w-[230px]">
           <span className="flex h-full items-center gap-2 rounded-lg border border-border bg-bg-page-white px-3 shadow-sm">
             <Search size={16} className="shrink-0 text-text-secondary" />
             <input
@@ -261,58 +261,70 @@ export default function ActivityReportPanel() {
         </label>
 
         {area.available && (
-          <BranchAreaFilter
-            areas={area.choices}
-            value={area.value}
-            onChange={area.setValue}
-            placeholder={t("memberPage.areaFilterPlaceholder")}
-          />
+          <div className="w-full sm:w-[190px]">
+            <BranchAreaFilter
+              includeCountry
+              areas={area.choices}
+              value={area.value}
+              onChange={area.setValue}
+              placeholder={t("memberPage.areaFilterPlaceholder")}
+            />
+          </div>
         )}
 
-        <FormSelect
-          name="report-activity-type"
-          value={typeId}
-          options={withAll(types, t("reportPage.allTypes"))}
-          placeholder=""
-          selectClassName={SELECT_CLASS}
-          onChange={(event) => setTypeId(event.target.value)}
-        />
+        <div className="w-full sm:w-[150px]">
+          <FormSelect
+            name="report-activity-type"
+            value={typeId}
+            options={withAll(types, t("reportPage.allTypes"))}
+            placeholder=""
+            selectClassName={SELECT_CLASS}
+            onChange={(event) => setTypeId(event.target.value)}
+          />
+        </div>
 
-        <FormSelect
-          name="report-activity-sector"
-          value={sectorId}
-          options={withAll(sectors, t("reportPage.allSectors"))}
-          placeholder=""
-          selectClassName={SELECT_CLASS}
-          onChange={(event) => setSectorId(event.target.value)}
-        />
+        <div className="w-full sm:w-[150px]">
+          <FormSelect
+            name="report-activity-sector"
+            value={sectorId}
+            options={withAll(sectors, t("reportPage.allSectors"))}
+            placeholder=""
+            selectClassName={SELECT_CLASS}
+            onChange={(event) => setSectorId(event.target.value)}
+          />
+        </div>
 
-        <DateRangePicker
-          name="report-activity-range"
-          value={range}
-          onChange={setRange}
-          placeholder={t("reportPage.dateRange")}
-        />
+        <div className="w-full sm:w-[320px]">
+          <DateRangePicker
+            name="report-activity-range"
+            value={range}
+            onChange={setRange}
+            placeholder={t("reportPage.dateRange")}
+          />
+        </div>
       </div>
 
       <div className="rounded-lg border border-border bg-bg-page-white shadow-sm">
         <table className="w-full table-fixed border-collapse">
           <colgroup>
             <col style={{ width: "4%" }} />
-            <col style={{ width: "19%" }} />
+            <col style={{ width: "17%" }} />
             <col style={{ width: "12%" }} />
             <col style={{ width: "12%" }} />
-            <col style={{ width: "9%" }} />
-            <col style={{ width: "14%" }} />
-            <col style={{ width: "8%" }} />
             <col style={{ width: "9%" }} />
             <col style={{ width: "13%" }} />
+            <col style={{ width: "8%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "14%" }} />
           </colgroup>
 
           <thead>
             <tr className="h-12 border-b border-border bg-bg-page-gray text-center text-xs font-medium text-text-secondary">
               {headers.map((header) => (
-                <th key={header} className="px-3">
+                <th
+                  key={header}
+                  className={`px-2 ${header.includes("($)") ? "whitespace-nowrap" : ""}`}
+                >
                   {header}
                 </th>
               ))}
