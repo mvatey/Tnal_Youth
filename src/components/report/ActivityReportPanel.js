@@ -58,7 +58,7 @@ function ActivitySummaryCards({ totals, t }) {
         />
         <StatCard
           icon={Wallet}
-          label={t("reportPage.spentUsd")}
+          label={t("reportPage.spentUsdCard")}
           value={`$ ${formatUsd(totals.spendUsd)}`}
           iconColor="text-secondary"
           iconBg="bg-secondary-light"

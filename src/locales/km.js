@@ -134,6 +134,8 @@ const km = {
     spentTotal: "ចំណាយសរុប ($)",
     spentKhr: "ចំណាយ (រៀល)",
     spentUsd: "ចំណាយ (ដុល្លារ)",
+    incomeUsdCard: "ចំណូល ($)",
+    spentUsdCard: "ចំណាយ ($)",
     colDate: "កាលបរិច្ឆេទ",
     noActivities: "មិនមានសកម្មភាពដែលត្រូវនឹងតម្រងទាំងនេះទេ។",
     income: "ចំណូល",

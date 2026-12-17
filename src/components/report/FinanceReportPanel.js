@@ -74,8 +74,9 @@ function KindTabs({ kind, onChange, t }) {
 }
 
 // The cards above the table, counted over every branch the filters match
-// (not just the page on screen): the total in dollars with riel converted,
-// and the dollars alone. Expend only exists for activity donations.
+// (not just the page on screen). Monthly and sponsor donations show the total
+// in dollars (riel converted) and the dollars alone; activity donations show
+// money in, money out and what is left.
 function FinanceSummaryCards({ totals, hasExpense, t }) {
   return (
     <div className="mb-4">
@@ -94,26 +95,12 @@ function FinanceSummaryCards({ totals, hasExpense, t }) {
           iconColor="text-success"
           iconBg="bg-success-bg"
         />
-        <StatCard
-          icon={Wallet}
-          label={t("reportPage.incomeUsd")}
-          value={`$ ${formatUsd(totals.incomeUsd)}`}
-          iconColor="text-secondary"
-          iconBg="bg-secondary-light"
-        />
-        {hasExpense && (
+        {hasExpense ? (
           <>
             <StatCard
               icon={TrendingDown}
               label={t("reportPage.expenseTotal")}
               value={formatUsd(totals.expenseTotalUsd)}
-              iconColor="text-warning"
-              iconBg="bg-warning-bg"
-            />
-            <StatCard
-              icon={TrendingDown}
-              label={t("reportPage.spentUsd")}
-              value={`$ ${formatUsd(totals.expenseUsd)}`}
               iconColor="text-warning"
               iconBg="bg-warning-bg"
             />
@@ -125,8 +112,48 @@ function FinanceSummaryCards({ totals, hasExpense, t }) {
               iconBg="bg-secondary-light"
             />
           </>
+        ) : (
+          <StatCard
+            icon={Wallet}
+            label={t("reportPage.incomeUsdCard")}
+            value={`$ ${formatUsd(totals.incomeUsd)}`}
+            iconColor="text-secondary"
+            iconBg="bg-secondary-light"
+          />
         )}
       </StatCardGrid>
+    </div>
+  );
+}
+
+// The one box under the activity-donation table: money in, money out, and
+// what is left. Same look as the other totals boxes.
+function BalanceBox({ totals, t }) {
+  return (
+    <div
+      className="ml-auto mt-5 w-full max-w-[360px] rounded-lg border border-border bg-bg-page-white p-4"
+      aria-live="polite"
+    >
+      <h3 className="mb-3 font-bold text-secondary">{t("reportPage.balance")}</h3>
+
+      <div className="flex justify-between gap-5 text-sm text-text-secondary">
+        <span>{t("reportPage.incomeTotal")}</span>
+        <span className="font-semibold text-text-primary">
+          {formatUsd(totals.incomeTotalUsd)} $
+        </span>
+      </div>
+
+      <div className="mt-2 flex justify-between gap-5 text-sm text-text-secondary">
+        <span>{t("reportPage.expenseTotal")}</span>
+        <span className="font-semibold text-text-primary">
+          {formatUsd(totals.expenseTotalUsd)} $
+        </span>
+      </div>
+
+      <div className="mt-3 flex justify-between gap-5 border-t border-border pt-3 font-bold text-secondary">
+        <span>{t("reportPage.balance")}</span>
+        <span>{formatUsd(totals.balanceUsd)} $</span>
+      </div>
     </div>
   );
 }
@@ -275,15 +302,22 @@ export default function FinanceReportPanel() {
     t("reportPage.branchName"),
     t("reportPage.branchLevel"),
     kind === "sponsor" ? t("reportPage.sponsorCount") : t("reportPage.donationCount"),
-    t("reportPage.incomeKhr"),
-    t("reportPage.incomeUsd"),
-    t("reportPage.incomeTotal"),
-    ...(hasExpense ? [t("reportPage.expenseTotal"), t("reportPage.balance")] : []),
+    ...(hasExpense
+      ? [
+          t("reportPage.incomeTotal"),
+          t("reportPage.expenseTotal"),
+          t("reportPage.balance"),
+        ]
+      : [
+          t("reportPage.incomeKhr"),
+          t("reportPage.incomeUsd"),
+          t("reportPage.incomeTotal"),
+        ]),
     t("branchPage.actions"),
   ];
 
   const widths = hasExpense
-    ? ["4%", "13%", "11%", "8%", "10%", "9%", "11%", "11%", "10%", "13%"]
+    ? ["5%", "19%", "13%", "10%", "13%", "13%", "13%", "14%"]
     : ["5%", "17%", "14%", "10%", "13%", "12%", "14%", "15%"];
 
   return (
@@ -355,11 +389,12 @@ export default function FinanceReportPanel() {
           </thead>
 
           <tbody>
-            {!loading &&
-              pagedRows.map((row, index) => (
+            {pagedRows.map((row, index) => (
                 <tr
                   key={row.id}
-                  className="h-12 border-b border-border text-center text-sm text-text-secondary last:border-b-0"
+                  className={`h-12 border-b border-border text-center text-sm text-text-secondary transition-opacity last:border-b-0 ${
+                    loading ? "opacity-50" : ""
+                  }`}
                 >
                   <td className="px-3">{pageStart + index + 1}</td>
                   <td className="px-3 text-left">
@@ -371,13 +406,11 @@ export default function FinanceReportPanel() {
                     <p className="truncate">{levelLabel(row.levelId)}</p>
                   </td>
                   <td className="px-3">{row.donations}</td>
-                  <td className="whitespace-nowrap px-3">{formatKhr(row.incomeKhr)}</td>
-                  <td className="whitespace-nowrap px-3">{formatUsd(row.incomeUsd)}</td>
-                  <td className="whitespace-nowrap px-3 font-medium text-text-primary">
-                    {formatUsd(row.incomeTotalUsd)}
-                  </td>
-                  {hasExpense && (
+                  {hasExpense ? (
                     <>
+                      <td className="whitespace-nowrap px-3">
+                        {formatUsd(row.incomeTotalUsd)}
+                      </td>
                       <td className="whitespace-nowrap px-3">
                         {formatUsd(row.expenseTotalUsd)}
                       </td>
@@ -387,6 +420,14 @@ export default function FinanceReportPanel() {
                         }`}
                       >
                         {formatUsd(row.balanceUsd)}
+                      </td>
+                    </>
+                  ) : (
+                    <>
+                      <td className="whitespace-nowrap px-3">{formatKhr(row.incomeKhr)}</td>
+                      <td className="whitespace-nowrap px-3">{formatUsd(row.incomeUsd)}</td>
+                      <td className="whitespace-nowrap px-3 font-medium text-text-primary">
+                        {formatUsd(row.incomeTotalUsd)}
                       </td>
                     </>
                   )}
@@ -419,33 +460,19 @@ export default function FinanceReportPanel() {
 
       <Pagination currentPage={safePage} totalPages={totalPages} onPageChange={setPage} />
 
-      <div className="flex flex-wrap justify-end gap-4">
-        <div className="w-full max-w-[360px]">
-          <DonationTotalsCard
-            title={t("reportPage.income")}
-            riel={Number(totals.incomeKhr)}
-            dollar={Number(totals.incomeUsd)}
-            total={Number(totals.incomeTotalUsd)}
-            rielLabel={t("reportPage.incomeKhr")}
-            dollarLabel={t("reportPage.incomeUsd")}
-            totalLabel={t("reportPage.incomeTotal")}
-          />
-        </div>
-
-        {hasExpense && (
-          <div className="w-full max-w-[360px]">
-            <DonationTotalsCard
-              title={t("reportPage.expend")}
-              riel={Number(totals.expenseKhr)}
-              dollar={Number(totals.expenseUsd)}
-              total={Number(totals.expenseTotalUsd)}
-              rielLabel={t("reportPage.spentKhr")}
-              dollarLabel={t("reportPage.spentUsd")}
-              totalLabel={t("reportPage.expenseTotal")}
-            />
-          </div>
-        )}
-      </div>
+      {hasExpense ? (
+        <BalanceBox totals={totals} t={t} />
+      ) : (
+        <DonationTotalsCard
+          title={t("reportPage.income")}
+          riel={Number(totals.incomeKhr)}
+          dollar={Number(totals.incomeUsd)}
+          total={Number(totals.incomeTotalUsd)}
+          rielLabel={t("reportPage.incomeKhr")}
+          dollarLabel={t("reportPage.incomeUsd")}
+          totalLabel={t("reportPage.incomeTotal")}
+        />
+      )}
 
       <div className="mt-8 flex justify-end">
         <DownloadButton

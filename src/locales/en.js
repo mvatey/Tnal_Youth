@@ -134,6 +134,8 @@ const en = {
     spentTotal: "Total spent ($)",
     spentKhr: "Spent (riel)",
     spentUsd: "Spent (dollar)",
+    incomeUsdCard: "Income ($)",
+    spentUsdCard: "Spent ($)",
     colDate: "Date",
     noActivities: "No activities match these filters.",
     income: "Income",
