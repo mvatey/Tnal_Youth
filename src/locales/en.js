@@ -931,7 +931,7 @@ const en = {
   myAccount: {
     title: "My account",
     account: "Account",
-    profileTitle: "Member profile",
+    profileTitle: "My profile",
     detailProfileTitle: "Detailed member profile",
     currentPassword: "Current password",
     currentPasswordRequired: "Please enter your current password.",

@@ -18,18 +18,20 @@ export default function HeaderMemberInfo({ title, breadcrumb, buttonText, onButt
   return (
     <div className="flex items-center justify-between">
       <div>
-        <div className="flex items-center gap-1.5 text-xs text-text-secondary">
-          <button type="button" onClick={handleBack} className="inline-flex items-center gap-1.5 transition hover:text-primary" aria-label="ត្រឡប់ទៅក្រោយ">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>{breadcrumb?.parent}</span>
-          </button>
+        {breadcrumb && (
+          <div className="flex items-center gap-1.5 text-xs text-text-secondary">
+            <button type="button" onClick={handleBack} className="inline-flex items-center gap-1.5 transition hover:text-primary" aria-label="ត្រឡប់ទៅក្រោយ">
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>{breadcrumb.parent}</span>
+            </button>
 
-          <span>/</span>
+            <span>/</span>
 
-          <span className="font-medium text-primary">{breadcrumb?.current}</span>
-        </div>
+            <span className="font-medium text-primary">{breadcrumb.current}</span>
+          </div>
+        )}
 
-        <h1 className="mt-1 text-xl font-bold text-primary">{title}</h1>
+        <h1 className={`${breadcrumb ? "mt-1" : ""} text-xl font-bold text-primary`}>{title}</h1>
       </div>
 
       {buttonText && (

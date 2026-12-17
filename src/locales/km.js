@@ -931,7 +931,7 @@ const km = {
   myAccount: {
     title: "គណនីរបស់ខ្ញុំ",
     account: "គណនី",
-    profileTitle: "ប្រវត្តិរូបសមាជិក",
+    profileTitle: "ប្រវត្តិរូបផ្ទាល់ខ្លួន",
     detailProfileTitle: "ប្រវត្តិរូបលម្អិតសមាជិក",
     currentPassword: "ពាក្យសម្ងាត់បច្ចុប្បន្ន",
     currentPasswordRequired: "សូមបញ្ចូលពាក្យសម្ងាត់បច្ចុប្បន្ន។",

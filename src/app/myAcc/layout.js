@@ -174,12 +174,16 @@ export default function MyAccountLayout({ children }) {
                     ? t("myAccount.detailProfileTitle")
                     : t("myAccount.profileTitle")
                 }
-                breadcrumb={{
-                  parent: isDetailsPage ? t("myAccount.profileTitle") : t("myAccount.title"),
-                  current: isDetailsPage
-                    ? t("myAccount.detailProfileTitle")
-                    : t("myAccount.profileTitle"),
-                }}
+                // The profile page itself needs no trail; the detail page keeps
+                // its way back to it.
+                breadcrumb={
+                  isDetailsPage
+                    ? {
+                        parent: t("myAccount.profileTitle"),
+                        current: t("myAccount.detailProfileTitle"),
+                      }
+                    : undefined
+                }
                 onBack={handleBack}
                 buttonText={isDetailsPage ? undefined : t("memberPage.detail")}
                 onButtonClick={
