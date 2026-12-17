@@ -56,7 +56,7 @@ export default function DocumentTabs() {
             min-w-[220px]
             sm:w-[260px]
             rounded-md
-            text-sm
+            text-base
             font-medium
             shadow-sm
             transition
@@ -66,7 +66,7 @@ export default function DocumentTabs() {
               ? 
               "border-t-4 border-secondary bg-secondary-light text-secondary"
               :
-              "bg-bg-page-white text-text-secondary hover:bg-bg-page-gray"
+              "bg-bg-page-white text-text-primary hover:bg-bg-page-gray"
             }
           `}
         >
