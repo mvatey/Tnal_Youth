@@ -2,19 +2,19 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarCheck, Coins, List, Search, UserCheck, Wallet } from "lucide-react";
+import { CalendarCheck, List, Search, UserCheck, Wallet } from "lucide-react";
 
-import {
-  formatKhr,
-  formatUsd,
-} from "@/components/donations/personalexpense/expenseShared";
+import { formatUsd } from "@/components/donations/personalexpense/expenseShared";
+import DonationTotalsCard from "@/components/donations/DonationTotalsCard";
 import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
+import BranchAreaFilter from "@/components/forms/BranchAreaFilter";
 import DateRangePicker from "@/components/forms/DateRangePicker";
 import DownloadButton from "@/components/forms/save";
 import FormSelect from "@/components/forms/FormSelect";
 import SaveAlert from "@/components/forms/savealert";
 import Pagination from "@/components/navigation/Pagination";
 import { useLanguage } from "@/context/LanguageContext";
+import useBranchAreaFilter from "@/hooks/useBranchAreaFilter";
 import { formatDateWithMonth } from "@/lib/formatDate";
 
 import {
@@ -57,14 +57,7 @@ function ActivitySummaryCards({ totals, t }) {
           iconBg="bg-warning-bg"
         />
         <StatCard
-          icon={Coins}
-          label={t("reportPage.spentKhr")}
-          value={`${formatKhr(totals.spendKhr)} ៛`}
-          iconColor="text-secondary"
-          iconBg="bg-secondary-light"
-        />
-        <StatCard
-          icon={Coins}
+          icon={Wallet}
           label={t("reportPage.spentUsd")}
           value={`$ ${formatUsd(totals.spendUsd)}`}
           iconColor="text-secondary"
@@ -87,6 +80,7 @@ function dateText(row, locale) {
 
 export default function ActivityReportPanel() {
   const { t, locale } = useLanguage();
+  const area = useBranchAreaFilter();
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -136,13 +130,18 @@ export default function ActivityReportPanel() {
     const params = new URLSearchParams();
 
     if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
+    if (area.value.branchId) {
+      params.set("areaBranchId", area.value.branchId);
+      params.set("areaMode", area.value.mode === "level" ? "level" : "branch");
+    }
+
     if (typeId) params.set("typeId", typeId);
     if (sectorId) params.set("sectorId", sectorId);
     if (range.from) params.set("dateFrom", range.from);
     if (range.to) params.set("dateTo", range.to);
 
     return params.toString();
-  }, [debouncedSearch, typeId, sectorId, range.from, range.to]);
+  }, [debouncedSearch, area.value.branchId, area.value.mode, typeId, sectorId, range.from, range.to]);
 
   // The table: every activity the filters match.
   useEffect(() => {
@@ -248,7 +247,7 @@ export default function ActivityReportPanel() {
         </div>
       ) : null}
 
-      <div className="mb-4 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-4 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <label className="block h-[34px] w-full">
           <span className="flex h-full items-center gap-2 rounded-lg border border-border bg-bg-page-white px-3 shadow-sm">
             <Search size={16} className="shrink-0 text-text-secondary" />
@@ -260,6 +259,15 @@ export default function ActivityReportPanel() {
             />
           </span>
         </label>
+
+        {area.available && (
+          <BranchAreaFilter
+            areas={area.choices}
+            value={area.value}
+            onChange={area.setValue}
+            placeholder={t("memberPage.areaFilterPlaceholder")}
+          />
+        )}
 
         <FormSelect
           name="report-activity-type"
@@ -290,15 +298,15 @@ export default function ActivityReportPanel() {
       <div className="rounded-lg border border-border bg-bg-page-white shadow-sm">
         <table className="w-full table-fixed border-collapse">
           <colgroup>
-            <col style={{ width: "5%" }} />
-            <col style={{ width: "21%" }} />
+            <col style={{ width: "4%" }} />
+            <col style={{ width: "19%" }} />
             <col style={{ width: "12%" }} />
-            <col style={{ width: "11%" }} />
+            <col style={{ width: "12%" }} />
             <col style={{ width: "9%" }} />
             <col style={{ width: "14%" }} />
             <col style={{ width: "8%" }} />
-            <col style={{ width: "11%" }} />
             <col style={{ width: "9%" }} />
+            <col style={{ width: "13%" }} />
           </colgroup>
 
           <thead>
@@ -324,7 +332,7 @@ export default function ActivityReportPanel() {
                       {pickName(locale, row.titleKm, row.titleEn) || "-"}
                     </p>
                   </td>
-                  <td className="px-3 text-left">
+                  <td className="px-3">
                     <p className="truncate">
                       {pickName(locale, row.branchNameKm, row.branchNameEn) || "-"}
                     </p>
@@ -342,10 +350,10 @@ export default function ActivityReportPanel() {
                   <td className="px-3 text-xs">{dateText(row, locale)}</td>
                   <td className="px-3">{row.attended}</td>
                   <td className="whitespace-nowrap px-3">{formatUsd(row.spendTotalUsd)}</td>
-                  <td className="px-3">
+                  <td className="px-2">
                     <Link
                       href={`/activity/${row.id}`}
-                      className="mx-auto flex h-[22px] w-fit items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] bg-primary px-3 text-[10px] font-Regular text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-sm active:translate-y-0"
+                      className="mx-auto flex h-[22px] w-fit max-w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] bg-primary px-3 text-[10px] font-Regular text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-sm active:translate-y-0"
                     >
                       <List size={14} />
                       {t("activityPage.detail")}
@@ -369,6 +377,16 @@ export default function ActivityReportPanel() {
       </div>
 
       <Pagination currentPage={safePage} totalPages={totalPages} onPageChange={setPage} />
+
+      <DonationTotalsCard
+        title={t("reportPage.expend")}
+        riel={Number(totals.spendKhr)}
+        dollar={Number(totals.spendUsd)}
+        total={Number(totals.spendTotalUsd)}
+        rielLabel={t("reportPage.spentKhr")}
+        dollarLabel={t("reportPage.spentUsd")}
+        totalLabel={t("reportPage.spentTotal")}
+      />
 
       <div className="mt-8 flex justify-end">
         <DownloadButton

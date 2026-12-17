@@ -136,6 +136,9 @@ const km = {
     spentUsd: "ចំណាយ (ដុល្លារ)",
     colDate: "កាលបរិច្ឆេទ",
     noActivities: "មិនមានសកម្មភាពដែលត្រូវនឹងតម្រងទាំងនេះទេ។",
+    income: "ចំណូល",
+    expend: "ចំណាយ",
+    sponsorCount: "ចំនួនឧបត្ថម្ភ",
   },
   donationPage: {
     income: "ចំណូល",

@@ -1,32 +1,33 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Building2, Coins, Scale, Search, TrendingDown, Wallet } from "lucide-react";
+import { Building2, List, Scale, Search, TrendingDown, Wallet } from "lucide-react";
 
 import {
   formatKhr,
   formatUsd,
 } from "@/components/donations/personalexpense/expenseShared";
+import DonationTotalsCard from "@/components/donations/DonationTotalsCard";
 import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
+import BranchAreaFilter from "@/components/forms/BranchAreaFilter";
 import DateRangePicker from "@/components/forms/DateRangePicker";
 import DownloadButton from "@/components/forms/save";
 import SaveAlert from "@/components/forms/savealert";
 import Pagination from "@/components/navigation/Pagination";
+import { useBranch } from "@/context/BranchContext";
 import { useLanguage } from "@/context/LanguageContext";
+import useBranchAreaFilter from "@/hooks/useBranchAreaFilter";
 
-import {
-  BranchLocationSelects,
-  useBranchLocationFilters,
-} from "./BranchLocationFilters";
 import { downloadReportFile, getJson, pickName } from "./reportShared";
 
 const ROWS_PER_PAGE = 10;
 
-// The three kinds of donation, each its own inner tab.
+// The three kinds of donation, each its own inner tab, and the donation page
+// a row's Detail button opens for its branch.
 const KINDS = [
-  { id: "monthly", labelKey: "donationPage.monthlyDonation" },
-  { id: "activity", labelKey: "donationPage.eventDonationTitle" },
-  { id: "sponsor", labelKey: "donationPage.sponsorDonations" },
+  { id: "monthly", labelKey: "donationPage.monthlyDonation", page: "/donation" },
+  { id: "activity", labelKey: "donationPage.eventDonationTitle", page: "/donation/eventdonation" },
+  { id: "sponsor", labelKey: "donationPage.sponsorDonations", page: "/donation/sponsor" },
 ];
 
 const EMPTY_TOTALS = {
@@ -72,7 +73,8 @@ function KindTabs({ kind, onChange, t }) {
 }
 
 // The cards above the table, counted over every branch the filters match
-// (not just the page on screen). Expend only exists for activity donations.
+// (not just the page on screen): the total in dollars with riel converted,
+// and the dollars alone. Expend only exists for activity donations.
 function FinanceSummaryCards({ totals, hasExpense, t }) {
   return (
     <div className="mb-4">
@@ -92,14 +94,7 @@ function FinanceSummaryCards({ totals, hasExpense, t }) {
           iconBg="bg-success-bg"
         />
         <StatCard
-          icon={Coins}
-          label={t("reportPage.incomeKhr")}
-          value={`${formatKhr(totals.incomeKhr)} ៛`}
-          iconColor="text-secondary"
-          iconBg="bg-secondary-light"
-        />
-        <StatCard
-          icon={Coins}
+          icon={Wallet}
           label={t("reportPage.incomeUsd")}
           value={`$ ${formatUsd(totals.incomeUsd)}`}
           iconColor="text-secondary"
@@ -111,6 +106,13 @@ function FinanceSummaryCards({ totals, hasExpense, t }) {
               icon={TrendingDown}
               label={t("reportPage.expenseTotal")}
               value={formatUsd(totals.expenseTotalUsd)}
+              iconColor="text-warning"
+              iconBg="bg-warning-bg"
+            />
+            <StatCard
+              icon={TrendingDown}
+              label={t("reportPage.spentUsd")}
+              value={`$ ${formatUsd(totals.expenseUsd)}`}
               iconColor="text-warning"
               iconBg="bg-warning-bg"
             />
@@ -130,7 +132,8 @@ function FinanceSummaryCards({ totals, hasExpense, t }) {
 
 export default function FinanceReportPanel() {
   const { t, locale } = useLanguage();
-  const location = useBranchLocationFilters();
+  const area = useBranchAreaFilter();
+  const { switchBranchAndOpen } = useBranch();
 
   const [kind, setKind] = useState("monthly");
   const [search, setSearch] = useState("");
@@ -158,13 +161,16 @@ export default function FinanceReportPanel() {
 
     if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
 
-    new URLSearchParams(location.query).forEach((value, key) => params.set(key, value));
+    if (area.value.branchId) {
+      params.set("areaBranchId", area.value.branchId);
+      params.set("areaMode", area.value.mode === "level" ? "level" : "branch");
+    }
 
     if (range.from) params.set("dateFrom", range.from);
     if (range.to) params.set("dateTo", range.to);
 
     return params.toString();
-  }, [kind, debouncedSearch, location.query, range.from, range.to]);
+  }, [kind, debouncedSearch, area.value.branchId, area.value.mode, range.from, range.to]);
 
   // The table: every branch the filters match.
   useEffect(() => {
@@ -242,6 +248,7 @@ export default function FinanceReportPanel() {
 
   const hasExpense = report.hasExpense;
   const totals = report.totals || EMPTY_TOTALS;
+  const detailPage = KINDS.find((item) => item.id === kind)?.page || "/donation";
 
   const totalPages = Math.max(1, Math.ceil(report.items.length / ROWS_PER_PAGE));
   const safePage = Math.min(page, totalPages);
@@ -252,16 +259,17 @@ export default function FinanceReportPanel() {
     t("reportPage.no"),
     t("reportPage.branchName"),
     t("reportPage.branchLevel"),
-    t("reportPage.donationCount"),
+    kind === "sponsor" ? t("reportPage.sponsorCount") : t("reportPage.donationCount"),
     t("reportPage.incomeKhr"),
     t("reportPage.incomeUsd"),
     t("reportPage.incomeTotal"),
     ...(hasExpense ? [t("reportPage.expenseTotal"), t("reportPage.balance")] : []),
+    t("branchPage.actions"),
   ];
 
   const widths = hasExpense
-    ? ["4%", "17%", "12%", "8%", "12%", "11%", "12%", "12%", "12%"]
-    : ["5%", "23%", "15%", "10%", "16%", "15%", "16%"];
+    ? ["4%", "14%", "11%", "7%", "11%", "9%", "10%", "10%", "10%", "14%"]
+    : ["5%", "17%", "14%", "10%", "13%", "12%", "14%", "15%"];
 
   return (
     <section className="min-h-[650px] min-w-0 rounded-md border border-border bg-bg-page-white px-4 py-4 shadow-sm sm:px-7">
@@ -288,7 +296,14 @@ export default function FinanceReportPanel() {
           </span>
         </label>
 
-        <BranchLocationSelects filters={location} />
+        {area.available && (
+          <BranchAreaFilter
+            areas={area.choices}
+            value={area.value}
+            onChange={area.setValue}
+            placeholder={t("memberPage.areaFilterPlaceholder")}
+          />
+        )}
 
         <DateRangePicker
           name="report-finance-range"
@@ -333,18 +348,18 @@ export default function FinanceReportPanel() {
                     <p className="truncate">{levelLabel(row.levelId)}</p>
                   </td>
                   <td className="px-3">{row.donations}</td>
-                  <td className="whitespace-nowrap px-4 text-right">{formatKhr(row.incomeKhr)}</td>
-                  <td className="whitespace-nowrap px-4 text-right">{formatUsd(row.incomeUsd)}</td>
-                  <td className="whitespace-nowrap px-4 text-right font-medium text-text-primary">
+                  <td className="whitespace-nowrap px-3">{formatKhr(row.incomeKhr)}</td>
+                  <td className="whitespace-nowrap px-3">{formatUsd(row.incomeUsd)}</td>
+                  <td className="whitespace-nowrap px-3 font-medium text-text-primary">
                     {formatUsd(row.incomeTotalUsd)}
                   </td>
                   {hasExpense && (
                     <>
-                      <td className="whitespace-nowrap px-4 text-right">
+                      <td className="whitespace-nowrap px-3">
                         {formatUsd(row.expenseTotalUsd)}
                       </td>
                       <td
-                        className={`whitespace-nowrap px-4 text-right font-medium ${
+                        className={`whitespace-nowrap px-3 font-medium ${
                           Number(row.balanceUsd) < 0 ? "text-error" : "text-text-primary"
                         }`}
                       >
@@ -352,6 +367,16 @@ export default function FinanceReportPanel() {
                       </td>
                     </>
                   )}
+                  <td className="px-2">
+                    <button
+                      type="button"
+                      onClick={() => switchBranchAndOpen(row.id, detailPage)}
+                      className="mx-auto flex h-[22px] w-fit max-w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] bg-primary px-3 text-[10px] font-Regular text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-sm active:translate-y-0"
+                    >
+                      <List size={14} />
+                      {t("activityPage.detail")}
+                    </button>
+                  </td>
                 </tr>
               ))}
 
@@ -370,6 +395,34 @@ export default function FinanceReportPanel() {
       </div>
 
       <Pagination currentPage={safePage} totalPages={totalPages} onPageChange={setPage} />
+
+      <div className="flex flex-wrap justify-end gap-4">
+        <div className="w-full max-w-[360px]">
+          <DonationTotalsCard
+            title={t("reportPage.income")}
+            riel={Number(totals.incomeKhr)}
+            dollar={Number(totals.incomeUsd)}
+            total={Number(totals.incomeTotalUsd)}
+            rielLabel={t("reportPage.incomeKhr")}
+            dollarLabel={t("reportPage.incomeUsd")}
+            totalLabel={t("reportPage.incomeTotal")}
+          />
+        </div>
+
+        {hasExpense && (
+          <div className="w-full max-w-[360px]">
+            <DonationTotalsCard
+              title={t("reportPage.expend")}
+              riel={Number(totals.expenseKhr)}
+              dollar={Number(totals.expenseUsd)}
+              total={Number(totals.expenseTotalUsd)}
+              rielLabel={t("reportPage.spentKhr")}
+              dollarLabel={t("reportPage.spentUsd")}
+              totalLabel={t("reportPage.expenseTotal")}
+            />
+          </div>
+        )}
+      </div>
 
       <div className="mt-8 flex justify-end">
         <DownloadButton

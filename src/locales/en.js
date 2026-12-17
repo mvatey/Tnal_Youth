@@ -136,6 +136,9 @@ const en = {
     spentUsd: "Spent (dollar)",
     colDate: "Date",
     noActivities: "No activities match these filters.",
+    income: "Income",
+    expend: "Expend",
+    sponsorCount: "Sponsorships",
   },
   donationPage: {
     income: "Income",

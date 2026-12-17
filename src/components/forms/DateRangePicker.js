@@ -171,7 +171,7 @@ export default function DateRangePicker({
       <div
         className={`
           relative flex h-[34px] w-full min-w-0 items-center gap-2 rounded-lg
-          border border-border bg-bg-page-white px-3 text-sm text-text-secondary
+          border border-border bg-bg-page-white px-3 text-base text-text-secondary
           outline-none transition focus:border-primary
           ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:border-primary"}
         `}

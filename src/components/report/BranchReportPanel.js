@@ -5,12 +5,13 @@ import Link from "next/link";
 import { Building2, FileCheck2, List, MapPin, Search, Users, Venus } from "lucide-react";
 
 import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
+import BranchAreaFilter from "@/components/forms/BranchAreaFilter";
 import DownloadButton from "@/components/forms/save";
 import SaveAlert from "@/components/forms/savealert";
 import Pagination from "@/components/navigation/Pagination";
 import { useLanguage } from "@/context/LanguageContext";
+import useBranchAreaFilter from "@/hooks/useBranchAreaFilter";
 
-import { BranchLocationSelects, useBranchLocationFilters } from "./BranchLocationFilters";
 
 const ROWS_PER_PAGE = 10;
 
@@ -95,7 +96,7 @@ export default function BranchReportPanel() {
 
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const location = useBranchLocationFilters();
+  const area = useBranchAreaFilter();
 
   const [report, setReport] = useState({ items: [], totals: null });
   const [loading, setLoading] = useState(true);
@@ -116,10 +117,13 @@ export default function BranchReportPanel() {
     const params = new URLSearchParams();
 
     if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
-    new URLSearchParams(location.query).forEach((value, key) => params.set(key, value));
+    if (area.value.branchId) {
+      params.set("areaBranchId", area.value.branchId);
+      params.set("areaMode", area.value.mode === "level" ? "level" : "branch");
+    }
 
     return params.toString();
-  }, [debouncedSearch, location.query]);
+  }, [debouncedSearch, area.value.branchId, area.value.mode]);
 
   // The table: every branch the filters match.
   useEffect(() => {
@@ -270,7 +274,14 @@ export default function BranchReportPanel() {
           </span>
         </label>
 
-        <BranchLocationSelects filters={location} />
+        {area.available && (
+          <BranchAreaFilter
+            areas={area.choices}
+            value={area.value}
+            onChange={area.setValue}
+            placeholder={t("memberPage.areaFilterPlaceholder")}
+          />
+        )}
       </div>
 
       <div className="rounded-lg border border-border bg-bg-page-white shadow-sm">

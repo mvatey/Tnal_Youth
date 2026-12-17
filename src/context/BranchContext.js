@@ -241,6 +241,25 @@ export function BranchProvider({ children, branches = [] }) {
     [branchStorageKey, pathname],
   );
 
+  // Makes `nextBranch` the sidebar's selected branch (remembered, like any
+  // sidebar switch) and opens `targetPath`, for a link that has to land on a
+  // page already showing that one branch -- e.g. a report row's Detail
+  // button. Nothing is mid-edit when it is used, so it skips the
+  // unsaved-changes guard.
+  const switchBranchAndOpen = useCallback(
+    (nextBranch, targetPath) => {
+      try {
+        window.localStorage.setItem(branchStorageKey, String(nextBranch));
+      } catch {
+        // localStorage may be unavailable in private/restricted browser modes.
+      }
+
+      setSelectedBranchState(String(nextBranch));
+      window.location.assign(targetPath);
+    },
+    [branchStorageKey],
+  );
+
   const requestBranchChange = useCallback((next) => {
     const guard = branchChangeGuardRef.current;
     if (!guard?.isDirty?.()) {
@@ -344,6 +363,7 @@ export function BranchProvider({ children, branches = [] }) {
       isBranchScoped,
       isAllBranchesView,
       setSelectedBranch: requestBranchChange,
+      switchBranchAndOpen,
       registerBranchChangeGuard,
     }),
     [
@@ -356,6 +376,7 @@ export function BranchProvider({ children, branches = [] }) {
       isBranchScoped,
       isAllBranchesView,
       requestBranchChange,
+      switchBranchAndOpen,
       registerBranchChangeGuard,
     ],
   );
