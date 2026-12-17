@@ -139,13 +139,25 @@ export async function GET(
      * performanceBranchId
      * → filters ONLY Branch Performance
      */
-    const currentDate =
-      new Date();
+    // The current month in Cambodia (UTC+7), not the server's own clock:
+    // the server may run in UTC, which would keep showing the old month for
+    // the first 7 hours of every new month.
+    const cambodiaParts =
+      new Intl.DateTimeFormat(
+        "en-US",
+        {
+          timeZone: "Asia/Phnom_Penh",
+          year: "numeric",
+          month: "2-digit",
+        }
+      ).formatToParts(
+        new Date()
+      );
 
     const defaultMonth =
-      `${currentDate.getFullYear()}-${String(
-        currentDate.getMonth() + 1
-      ).padStart(2, "0")}`;
+      `${cambodiaParts.find((part) => part.type === "year").value}-${
+        cambodiaParts.find((part) => part.type === "month").value
+      }`;
 
     // "all" (the default on the pie and line charts) is passed straight to
     // the backend for those two charts. Everything else on the dashboard
