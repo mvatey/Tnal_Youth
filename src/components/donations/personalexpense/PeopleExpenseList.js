@@ -102,7 +102,7 @@ export default function PeopleExpenseList({ onViewDetail }) {
       <ExpenseSummaryCards
         totalKhr={people.totals?.totalKhr ?? 0}
         totalUsd={people.totals?.totalUsd ?? 0}
-        count={people.items.length}
+        count={new Set(people.items.map((item) => item.userId)).size}
         countLabel={t("donationPage.expensePeopleCount")}
         countIcon={PeopleIcon}
       />
@@ -159,7 +159,7 @@ export default function PeopleExpenseList({ onViewDetail }) {
             {!loading &&
               pagedRows.map((person, index) => (
                 <tr
-                  key={person.userId}
+                  key={`${person.userId}-${person.branchId ?? "none"}`}
                   className="h-11 border-b border-border text-center text-sm text-text-secondary last:border-b-0"
                 >
                   <td className="px-4">{(safePage - 1) * ROWS_PER_PAGE + index + 1}</td>

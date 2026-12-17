@@ -23,15 +23,22 @@ export default function PersonalExpensePanel() {
   const { t, locale } = useLanguage();
   const { member: currentMember, loading } = useCurrentMember();
 
-  const [view, setView] = useState({ name: "people", userId: null, person: null });
+  const [view, setView] = useState({ name: "people", userId: null, person: null, branchId: null });
 
   // A link such as /donation/personalexpense?person=12 (the report's Detail
   // button) opens that person's expenses straight away.
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("person");
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("person");
+    const branch = params.get("personBranch");
 
     if (id && /^\d+$/.test(id)) {
-      setView({ name: "detail", userId: id, person: null });
+      setView({
+        name: "detail",
+        userId: id,
+        person: null,
+        branchId: branch && /^\d+$/.test(branch) ? branch : null,
+      });
     }
   }, []);
 
@@ -67,6 +74,7 @@ export default function PersonalExpensePanel() {
     body = (
       <PersonExpenseDetail
         userId={view.userId}
+        branchId={view.branchId}
         onBack={() => setView({ name: "people", userId: null })}
         onLoaded={(data) =>
           setView((current) =>
@@ -81,7 +89,9 @@ export default function PersonalExpensePanel() {
     title = t("donationPage.personalExpensePeopleTitle");
     body = (
       <PeopleExpenseList
-        onViewDetail={(person) => setView({ name: "detail", userId: person.userId, person })}
+        onViewDetail={(person) =>
+          setView({ name: "detail", userId: person.userId, person, branchId: person.branchId ?? null })
+        }
       />
     );
   }

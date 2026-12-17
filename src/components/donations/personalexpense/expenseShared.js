@@ -29,8 +29,10 @@ export async function expenseFetch(path, options = {}, fallbackMessage = "") {
   return body?.data ?? body;
 }
 
-export function buildQuery({ from, to, search } = {}) {
+export function buildQuery({ from, to, search, branchId } = {}) {
   const params = new URLSearchParams();
+
+  if (branchId) params.set("branchId", String(branchId));
 
   if (from) params.set("from", from);
   if (to) params.set("to", to);

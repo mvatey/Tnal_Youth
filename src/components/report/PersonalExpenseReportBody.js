@@ -186,7 +186,7 @@ export default function PersonalExpenseReportBody({ active, filterQuery, filterR
           <tbody>
             {pagedRows.map((row, index) => (
               <tr
-                key={row.userId}
+                key={`${row.userId}-${row.branchId ?? "none"}`}
                 className={`h-12 border-b border-border text-center text-sm text-text-secondary transition-opacity last:border-b-0 ${
                   loading ? "opacity-50" : ""
                 }`}
@@ -209,7 +209,7 @@ export default function PersonalExpenseReportBody({ active, filterQuery, filterR
                 </td>
                 <td className="px-2">
                   <Link
-                    href={`/donation/personalexpense?person=${row.userId}`}
+                    href={`/donation/personalexpense?person=${row.userId}${row.branchId ? `&personBranch=${row.branchId}` : ""}`}
                     className="mx-auto flex h-[22px] w-fit max-w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] bg-primary px-3 text-[10px] font-Regular text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-sm active:translate-y-0"
                   >
                     <List size={14} />

@@ -10,6 +10,7 @@ import SaveAlert from "@/components/forms/savealert";
 import SearchableSelect from "@/components/forms/SearchableSelect";
 import { ReceiptIcon } from "@/components/donations/monthlydonation/AddDonationTableRow";
 import Pagination from "@/components/navigation/Pagination";
+import { useBranch } from "@/context/BranchContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { describeUploadError } from "@/lib/uploadErrors";
 
@@ -31,6 +32,9 @@ const inputClass =
 // needs a horizontal scrollbar.
 const COLUMN_WIDTHS = ["5%", "23%", "12%", "10%", "21%", "13%", "8%", "8%"];
 
+// With the branch column, for someone who serves more than one branch.
+const COLUMN_WIDTHS_WITH_BRANCH = ["4%", "17%", "10%", "9%", "16%", "13%", "12%", "10%", "9%"];
+
 const ROWS_PER_PAGE = 10;
 
 function toRow(item, nextKey) {
@@ -41,6 +45,9 @@ function toRow(item, nextKey) {
     amountKhr: Number(item.amountKhr) ? String(Number(item.amountKhr)) : "",
     amountUsd: Number(item.amountUsd) ? String(Number(item.amountUsd)) : "",
     activityId: item.activityId == null ? "" : String(item.activityId),
+    branchId: item.branchId == null ? "" : String(item.branchId),
+    branchNameKm: item.branchNameKm || "",
+    branchNameEn: item.branchNameEn || "",
     spentOn: item.spentOn || todayIso(),
     files: Array.isArray(item.files) ? item.files : [],
     newFiles: [],
@@ -48,7 +55,7 @@ function toRow(item, nextKey) {
   };
 }
 
-function blankRow(nextKey) {
+function blankRow(nextKey, branchId = "") {
   return {
     key: nextKey(),
     id: null,
@@ -56,6 +63,9 @@ function blankRow(nextKey) {
     amountKhr: "",
     amountUsd: "",
     activityId: "",
+    branchId,
+    branchNameKm: "",
+    branchNameEn: "",
     spentOn: todayIso(),
     files: [],
     newFiles: [],
@@ -90,6 +100,9 @@ export default function MyExpensesGrid({ onBack = null }) {
   const [rows, setRows] = useState([]);
   const [deletedIds, setDeletedIds] = useState([]);
   const [activities, setActivities] = useState([]);
+  const [branchOptions, setBranchOptions] = useState([]);
+  const [defaultBranchId, setDefaultBranchId] = useState("");
+  const { selectedBranch: sidebarBranch } = useBranch();
 
   const [search, setSearch] = useState("");
   const [range, setRange] = useState({ from: "", to: "" });
@@ -142,6 +155,24 @@ export default function MyExpensesGrid({ onBack = null }) {
     };
   }, []);
 
+  // The branches this person may record an expense under.
+  useEffect(() => {
+    let cancelled = false;
+
+    expenseFetch("/branches")
+      .catch(() => null)
+      .then((data) => {
+        if (cancelled || !data) return;
+
+        setBranchOptions(Array.isArray(data.items) ? data.items : []);
+        setDefaultBranchId(data.defaultId == null ? "" : String(data.defaultId));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     if (!showSaved) return undefined;
 
@@ -171,6 +202,40 @@ export default function MyExpensesGrid({ onBack = null }) {
       })),
     ],
     [activities, t],
+  );
+
+  // Only offered when there is a real choice; with one branch it is just used.
+  const showBranch = branchOptions.length > 1;
+
+  // A new expense starts on the branch selected in the sidebar when it is one
+  // of this person's, otherwise their usual one.
+  const newRowBranchId = branchOptions.some(
+    (branch) => String(branch.id) === String(sidebarBranch),
+  )
+    ? String(sidebarBranch)
+    : defaultBranchId;
+
+  const branchSelectOptions = useCallback(
+    (row) => {
+      const options = branchOptions.map((branch) => ({
+        value: String(branch.id),
+        labelKm: branch.nameKm || branch.nameEn || `#${branch.id}`,
+        labelEn: branch.nameEn || branch.nameKm || `#${branch.id}`,
+      }));
+
+      // An expense recorded under a branch the person no longer serves still
+      // shows its own branch.
+      if (row.branchId && !options.some((option) => option.value === row.branchId)) {
+        options.push({
+          value: row.branchId,
+          labelKm: row.branchNameKm || `#${row.branchId}`,
+          labelEn: row.branchNameEn || row.branchNameKm || `#${row.branchId}`,
+        });
+      }
+
+      return options;
+    },
+    [branchOptions],
   );
 
   // Only rows that pass the search and date filters are shown. New and
@@ -240,7 +305,7 @@ export default function MyExpensesGrid({ onBack = null }) {
   }
 
   function addRowAfter(key) {
-    const next = blankRow(nextKey);
+    const next = blankRow(nextKey, newRowBranchId);
 
     setJumpToKey(next.key);
     setRows((current) => {
@@ -337,6 +402,7 @@ export default function MyExpensesGrid({ onBack = null }) {
           amountKhr: Number(row.amountKhr) || 0,
           amountUsd: Number(row.amountUsd) || 0,
           activityId: row.activityId === "" ? null : Number(row.activityId),
+          branchId: row.branchId === "" ? null : Number(row.branchId),
           spentOn: row.spentOn,
           fileIds: [...row.files.map((file) => file.id), ...uploadedIds],
         });
@@ -373,6 +439,7 @@ export default function MyExpensesGrid({ onBack = null }) {
     t("donationPage.expenseKhr"),
     t("donationPage.expenseUsd"),
     t("donationPage.expenseActivity"),
+    ...(showBranch ? [t("memberPage.branch")] : []),
     t("donationPage.expenseDate"),
     t("donationPage.expenseAttachments"),
     t("donationPage.action"),
@@ -434,7 +501,7 @@ export default function MyExpensesGrid({ onBack = null }) {
       <div className="rounded-lg border border-border bg-bg-page-white shadow-sm">
         <table className="w-full table-fixed border-collapse">
           <colgroup>
-            {COLUMN_WIDTHS.map((width, index) => (
+            {(showBranch ? COLUMN_WIDTHS_WITH_BRANCH : COLUMN_WIDTHS).map((width, index) => (
               <col key={index} style={{ width }} />
             ))}
           </colgroup>
@@ -507,6 +574,23 @@ export default function MyExpensesGrid({ onBack = null }) {
                       }
                     />
                   </td>
+
+                  {showBranch && (
+                    <td className="px-1.5 py-2 text-left">
+                      <SearchableSelect
+                        name={`expense-branch-${row.key}`}
+                        value={row.branchId}
+                        options={branchSelectOptions(row)}
+                        placeholder={t("memberPage.branch")}
+                        searchPlaceholder={t("memberPage.branch")}
+                        hideScrollbar
+                        autoWidth
+                        onChange={(event) =>
+                          updateRow(row.key, { branchId: event.target.value })
+                        }
+                      />
+                    </td>
+                  )}
 
                   <td className="px-1.5 py-2 text-left">
                     <FormDate
