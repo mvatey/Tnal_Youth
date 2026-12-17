@@ -11,6 +11,7 @@ import SaveAlert from "@/components/forms/savealert";
 import Pagination from "@/components/navigation/Pagination";
 import { useLanguage } from "@/context/LanguageContext";
 import useBranchAreaFilter from "@/hooks/useBranchAreaFilter";
+import { CARD_TONES } from "./reportShared";
 
 
 const ROWS_PER_PAGE = 10;
@@ -55,36 +56,31 @@ function BranchSummaryCards({ totals, t }) {
           icon={Building2}
           label={t("reportPage.branchCount")}
           value={String(totals.branches)}
-          iconColor="text-primary"
-          iconBg="bg-secondary-light"
+          {...CARD_TONES.navy}
         />
         <StatCard
           icon={Users}
           label={t("reportPage.totalMembers")}
           value={String(totals.totalMembers)}
-          iconColor="text-secondary"
-          iconBg="bg-secondary-light"
+          {...CARD_TONES.purple}
         />
         <StatCard
           icon={Venus}
           label={t("reportPage.female")}
           value={`${totals.femaleMembers} / ${totals.totalMembers}`}
-          iconColor="text-warning"
-          iconBg="bg-warning-bg"
+          {...CARD_TONES.rose}
         />
         <StatCard
           icon={FileCheck2}
           label={t("reportPage.registeredByLaw")}
           value={`${totals.legallyRegistered} / ${totals.branches}`}
-          iconColor="text-success"
-          iconBg="bg-success-bg"
+          {...CARD_TONES.green}
         />
         <StatCard
           icon={MapPin}
           label={t("reportPage.hasLocation")}
           value={`${totals.hasLocation} / ${totals.branches}`}
-          iconColor="text-primary"
-          iconBg="bg-secondary-light"
+          {...CARD_TONES.sky}
         />
       </StatCardGrid>
     </div>

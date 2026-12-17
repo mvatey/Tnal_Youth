@@ -64,3 +64,16 @@ export function toOptions(items, valueOf = (item) => item.value ?? item.id) {
 export function pickName(locale, km, en) {
   return locale === "en" ? en || km || "" : km || en || "";
 }
+
+// The colours of the summary cards. Every card in a row takes a different one,
+// so the figures are told apart at a glance. Full class names are written out
+// so Tailwind keeps them.
+export const CARD_TONES = {
+  navy: { iconColor: "text-primary", iconBg: "bg-primary-light", accent: "bg-primary" },
+  purple: { iconColor: "text-secondary", iconBg: "bg-secondary-light", accent: "bg-secondary" },
+  green: { iconColor: "text-success", iconBg: "bg-success-bg", accent: "bg-success" },
+  amber: { iconColor: "text-warning", iconBg: "bg-warning-bg", accent: "bg-warning" },
+  sky: { iconColor: "text-sky-600", iconBg: "bg-sky-500/15", accent: "bg-sky-600" },
+  rose: { iconColor: "text-rose-600", iconBg: "bg-rose-500/15", accent: "bg-rose-600" },
+  teal: { iconColor: "text-teal-600", iconBg: "bg-teal-500/15", accent: "bg-teal-600" },
+};

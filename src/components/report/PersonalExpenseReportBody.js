@@ -1,23 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Coins, List, Receipt, Search, Users, Wallet } from "lucide-react";
+import { Coins, List, Receipt, Users, Wallet } from "lucide-react";
 
 import {
   formatKhr,
   formatUsd,
 } from "@/components/donations/personalexpense/expenseShared";
 import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
-import BranchAreaFilter from "@/components/forms/BranchAreaFilter";
-import DateRangePicker from "@/components/forms/DateRangePicker";
 import DownloadButton from "@/components/forms/save";
 import SaveAlert from "@/components/forms/savealert";
 import Pagination from "@/components/navigation/Pagination";
 import { useLanguage } from "@/context/LanguageContext";
-import useBranchAreaFilter from "@/hooks/useBranchAreaFilter";
 
-import { downloadReportFile, getJson, pickName } from "./reportShared";
+import { CARD_TONES, downloadReportFile, getJson, pickName } from "./reportShared";
 
 const ROWS_PER_PAGE = 10;
 
@@ -30,13 +27,12 @@ const EMPTY_TOTALS = { people: 0, count: 0, totalKhr: 0, totalUsd: 0 };
  * together here, as on the expense pages themselves. A row's Detail button
  * opens that person's expenses on the personal-expense page.
  */
-export default function PersonalExpenseReportBody() {
+// The filters (name, branch, date) belong to the Finance panel and are shared by
+// all its inner tabs: `filterQuery` is what they come to and `filterRow` is the
+// row to show them in. `active` is false while another inner tab is showing,
+// when nothing is fetched.
+export default function PersonalExpenseReportBody({ active, filterQuery, filterRow }) {
   const { t, locale } = useLanguage();
-  const area = useBranchAreaFilter();
-
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [range, setRange] = useState({ from: "", to: "" });
 
   const [report, setReport] = useState({ items: [], totals: null });
   const [loading, setLoading] = useState(true);
@@ -45,36 +41,17 @@ export default function PersonalExpenseReportBody() {
   const [downloading, setDownloading] = useState(false);
   const [showDownloaded, setShowDownloaded] = useState(false);
 
+  // The rows stay on screen (dimmed) while a new filter loads.
   useEffect(() => {
-    const id = window.setTimeout(() => setDebouncedSearch(search), 300);
+    if (!active) return undefined;
 
-    return () => window.clearTimeout(id);
-  }, [search]);
-
-  const query = useMemo(() => {
-    const params = new URLSearchParams();
-
-    if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
-
-    if (area.value.branchId) {
-      params.set("areaBranchId", area.value.branchId);
-      params.set("areaMode", area.value.mode === "level" ? "level" : "branch");
-    }
-
-    if (range.from) params.set("dateFrom", range.from);
-    if (range.to) params.set("dateTo", range.to);
-
-    return params.toString();
-  }, [debouncedSearch, area.value.branchId, area.value.mode, range.from, range.to]);
-
-  useEffect(() => {
     let cancelled = false;
 
     setLoading(true);
     setError("");
 
     getJson(
-      `/api/backend/reports/finance/personal?${query}`,
+      `/api/backend/reports/finance/personal?${filterQuery}`,
       t("reportPage.loadFailed"),
     )
       .then((data) => {
@@ -99,7 +76,7 @@ export default function PersonalExpenseReportBody() {
     return () => {
       cancelled = true;
     };
-  }, [query, t]);
+  }, [active, filterQuery, t]);
 
   useEffect(() => {
     if (!showDownloaded) return undefined;
@@ -117,7 +94,7 @@ export default function PersonalExpenseReportBody() {
 
     try {
       await downloadReportFile(
-        `/api/backend/reports/finance/personal/download?${query}&lang=${locale}`,
+        `/api/backend/reports/finance/personal/download?${filterQuery}&lang=${locale}`,
         "individual-expense-report.xlsx",
         t("common.downloadFailed"),
       );
@@ -157,29 +134,25 @@ export default function PersonalExpenseReportBody() {
             icon={Users}
             label={t("reportPage.peopleCount")}
             value={String(totals.people)}
-            iconColor="text-primary"
-            iconBg="bg-secondary-light"
+            {...CARD_TONES.navy}
           />
           <StatCard
             icon={Receipt}
             label={t("reportPage.expenseCount")}
             value={String(totals.count)}
-            iconColor="text-secondary"
-            iconBg="bg-secondary-light"
+            {...CARD_TONES.purple}
           />
           <StatCard
             icon={Coins}
             label={t("reportPage.spentKhr")}
             value={`${formatKhr(totals.totalKhr)} ៛`}
-            iconColor="text-warning"
-            iconBg="bg-warning-bg"
+            {...CARD_TONES.amber}
           />
           <StatCard
             icon={Wallet}
             label={t("reportPage.spentUsdCard")}
             value={`$ ${formatUsd(totals.totalUsd)}`}
-            iconColor="text-warning"
-            iconBg="bg-warning-bg"
+            {...CARD_TONES.sky}
           />
         </StatCardGrid>
       </div>
@@ -190,40 +163,7 @@ export default function PersonalExpenseReportBody() {
         </div>
       ) : null}
 
-      <div className="mb-4 flex flex-wrap items-start gap-3">
-        <label className="block h-[34px] w-full sm:w-[210px]">
-          <span className="flex h-full items-center gap-2 rounded-lg border border-border bg-bg-page-white px-3 shadow-sm">
-            <Search size={16} className="shrink-0 text-text-secondary" />
-            <input
-              className="min-w-0 flex-1 bg-transparent text-[12px] font-medium text-text-secondary outline-none placeholder:text-text-secondary focus:placeholder-transparent"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={t("reportPage.searchMember")}
-            />
-          </span>
-        </label>
-
-        {area.available && (
-          <div className="w-full sm:w-[190px]">
-            <BranchAreaFilter
-              includeCountry
-              areas={area.choices}
-              value={area.value}
-              onChange={area.setValue}
-              placeholder={t("memberPage.areaFilterPlaceholder")}
-            />
-          </div>
-        )}
-
-        <div className="w-full sm:w-[320px]">
-          <DateRangePicker
-            name="report-personal-expense-range"
-            value={range}
-            onChange={setRange}
-            placeholder={t("reportPage.dateRange")}
-          />
-        </div>
-      </div>
+      {filterRow}
 
       <div className="rounded-lg border border-border bg-bg-page-white shadow-sm">
         <table className="w-full table-fixed border-collapse">

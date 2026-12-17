@@ -16,6 +16,7 @@ import useBranchAreaFilter from "@/hooks/useBranchAreaFilter";
 import { formatDateWithMonth } from "@/lib/formatDate";
 
 import {
+  CARD_TONES,
   downloadReportFile,
   getJson,
   pickName,
@@ -37,29 +38,25 @@ function MemberSummaryCards({ totals, t }) {
           icon={Users}
           label={t("reportPage.totalMembers")}
           value={String(totals.members)}
-          iconColor="text-primary"
-          iconBg="bg-secondary-light"
+          {...CARD_TONES.navy}
         />
         <StatCard
           icon={Venus}
           label={t("reportPage.female")}
           value={`${totals.female} / ${totals.members}`}
-          iconColor="text-warning"
-          iconBg="bg-warning-bg"
+          {...CARD_TONES.rose}
         />
         <StatCard
           icon={UserCheck}
           label={t("reportPage.canElect")}
           value={`${totals.canElect} / ${totals.members}`}
-          iconColor="text-success"
-          iconBg="bg-success-bg"
+          {...CARD_TONES.green}
         />
         <StatCard
           icon={Cake}
           label={t("reportPage.under18")}
           value={`${totals.under18} / ${totals.members}`}
-          iconColor="text-secondary"
-          iconBg="bg-secondary-light"
+          {...CARD_TONES.amber}
         />
       </StatCardGrid>
     </div>

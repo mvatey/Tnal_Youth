@@ -18,6 +18,7 @@ import useBranchAreaFilter from "@/hooks/useBranchAreaFilter";
 import { formatDateWithMonth } from "@/lib/formatDate";
 
 import {
+  CARD_TONES,
   downloadReportFile,
   getJson,
   pickName,
@@ -39,29 +40,25 @@ function ActivitySummaryCards({ totals, t }) {
           icon={CalendarCheck}
           label={t("reportPage.activityCount")}
           value={String(totals.activities)}
-          iconColor="text-primary"
-          iconBg="bg-secondary-light"
+          {...CARD_TONES.navy}
         />
         <StatCard
           icon={UserCheck}
           label={t("reportPage.attended")}
           value={String(totals.attended)}
-          iconColor="text-success"
-          iconBg="bg-success-bg"
+          {...CARD_TONES.green}
         />
         <StatCard
           icon={Wallet}
           label={t("reportPage.spentTotal")}
           value={formatUsd(totals.spendTotalUsd)}
-          iconColor="text-warning"
-          iconBg="bg-warning-bg"
+          {...CARD_TONES.amber}
         />
         <StatCard
           icon={Wallet}
           label={t("reportPage.spentUsdCard")}
           value={`$ ${formatUsd(totals.spendUsd)}`}
-          iconColor="text-secondary"
-          iconBg="bg-secondary-light"
+          {...CARD_TONES.rose}
         />
       </StatCardGrid>
     </div>

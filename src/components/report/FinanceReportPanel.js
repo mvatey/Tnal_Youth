@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Building2, HandCoins, List, Scale, Search, TrendingDown, Wallet } from "lucide-react";
+import { Building2, HandCoins, List, Scale, TrendingDown, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import {
@@ -10,8 +10,6 @@ import {
 } from "@/components/donations/personalexpense/expenseShared";
 import DonationTotalsCard from "@/components/donations/DonationTotalsCard";
 import StatCard, { StatCardGrid } from "@/components/dashboard/statCard";
-import BranchAreaFilter from "@/components/forms/BranchAreaFilter";
-import DateRangePicker from "@/components/forms/DateRangePicker";
 import DownloadButton from "@/components/forms/save";
 import SaveAlert from "@/components/forms/savealert";
 import Pagination from "@/components/navigation/Pagination";
@@ -20,7 +18,8 @@ import { useLanguage } from "@/context/LanguageContext";
 import useBranchAreaFilter from "@/hooks/useBranchAreaFilter";
 
 import PersonalExpenseReportBody from "./PersonalExpenseReportBody";
-import { downloadReportFile, getJson, pickName } from "./reportShared";
+import { CARD_TONES, downloadReportFile, getJson, pickName } from "./reportShared";
+import FinanceFilterRow from "./FinanceFilterRow";
 
 const ROWS_PER_PAGE = 10;
 
@@ -87,22 +86,19 @@ function FinanceSummaryCards({ totals, hasExpense, kind, t }) {
           icon={Building2}
           label={t("reportPage.branchCount")}
           value={String(totals.branches)}
-          iconColor="text-primary"
-          iconBg="bg-secondary-light"
+          {...CARD_TONES.navy}
         />
         <StatCard
           icon={HandCoins}
           label={kind === "sponsor" ? t("reportPage.sponsorCount") : t("reportPage.donationCount")}
           value={String(totals.donations)}
-          iconColor="text-secondary"
-          iconBg="bg-secondary-light"
+          {...CARD_TONES.purple}
         />
         <StatCard
           icon={Wallet}
           label={t("reportPage.incomeTotal")}
           value={formatUsd(totals.incomeTotalUsd)}
-          iconColor="text-success"
-          iconBg="bg-success-bg"
+          {...CARD_TONES.green}
         />
         {hasExpense ? (
           <>
@@ -110,15 +106,13 @@ function FinanceSummaryCards({ totals, hasExpense, kind, t }) {
               icon={TrendingDown}
               label={t("reportPage.expenseTotal")}
               value={formatUsd(totals.expenseTotalUsd)}
-              iconColor="text-warning"
-              iconBg="bg-warning-bg"
+              {...CARD_TONES.amber}
             />
             <StatCard
               icon={Scale}
               label={t("reportPage.balance")}
               value={formatUsd(totals.balanceUsd)}
-              iconColor="text-primary"
-              iconBg="bg-secondary-light"
+              {...CARD_TONES.sky}
             />
           </>
         ) : (
@@ -126,8 +120,7 @@ function FinanceSummaryCards({ totals, hasExpense, kind, t }) {
             icon={Wallet}
             label={t("reportPage.incomeUsdCard")}
             value={`$ ${formatUsd(totals.incomeUsd)}`}
-            iconColor="text-secondary"
-            iconBg="bg-secondary-light"
+            {...CARD_TONES.sky}
           />
         )}
       </StatCardGrid>
@@ -204,11 +197,10 @@ export default function FinanceReportPanel() {
     return () => window.clearTimeout(id);
   }, [search]);
 
-  // What is filtered, as the query both the table and the file are built from.
-  const query = useMemo(() => {
+  // What is filtered, shared by every inner tab: the table and the file are
+  // both built from it.
+  const filterQuery = useMemo(() => {
     const params = new URLSearchParams();
-
-    params.set("kind", kind);
 
     if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
 
@@ -221,7 +213,17 @@ export default function FinanceReportPanel() {
     if (range.to) params.set("dateTo", range.to);
 
     return params.toString();
-  }, [kind, debouncedSearch, area.value.branchId, area.value.mode, range.from, range.to]);
+  }, [debouncedSearch, area.value.branchId, area.value.mode, range.from, range.to]);
+
+  const query = `kind=${kind}${filterQuery ? `&${filterQuery}` : ""}`;
+
+  // The individual-expense tab is mounted on first visit and then kept, so
+  // coming back to it does not start from an empty table.
+  const [personalVisited, setPersonalVisited] = useState(false);
+
+  useEffect(() => {
+    if (kind === "personal") setPersonalVisited(true);
+  }, [kind]);
 
   // The table: every branch the filters match.
   useEffect(() => {
@@ -331,13 +333,36 @@ export default function FinanceReportPanel() {
     ? ["5%", "19%", "13%", "10%", "13%", "13%", "13%", "14%"]
     : ["5%", "17%", "14%", "10%", "13%", "12%", "14%", "15%"];
 
+  const filterRow = (
+    <FinanceFilterRow
+      search={search}
+      onSearch={setSearch}
+      searchPlaceholder={
+        kind === "personal" ? t("reportPage.searchMember") : t("reportPage.searchBranch")
+      }
+      area={area}
+      range={range}
+      onRange={setRange}
+      rangePlaceholder={t("reportPage.dateRange")}
+      areaPlaceholder={t("memberPage.areaFilterPlaceholder")}
+    />
+  );
+
   return (
     <section className="min-h-[650px] min-w-0 rounded-md border border-border bg-bg-page-white px-4 py-4 shadow-sm sm:px-7">
       <KindTabs kind={kind} onChange={setKind} t={t} />
 
-      {kind === "personal" ? (
-        <PersonalExpenseReportBody />
-      ) : (
+      {(kind === "personal" || personalVisited) && (
+        <div className={kind === "personal" ? "" : "hidden"}>
+          <PersonalExpenseReportBody
+            active={kind === "personal"}
+            filterQuery={filterQuery}
+            filterRow={filterRow}
+          />
+        </div>
+      )}
+
+      {kind !== "personal" && (
       <>
 
       <FinanceSummaryCards totals={totals} hasExpense={hasExpense} kind={kind} t={t} />
@@ -348,40 +373,7 @@ export default function FinanceReportPanel() {
         </div>
       ) : null}
 
-      <div className="mb-4 flex flex-wrap items-start gap-3">
-        <label className="block h-[34px] w-full sm:w-[210px]">
-          <span className="flex h-full items-center gap-2 rounded-lg border border-border bg-bg-page-white px-3 shadow-sm">
-            <Search size={16} className="shrink-0 text-text-secondary" />
-            <input
-              className="min-w-0 flex-1 bg-transparent text-[12px] font-medium text-text-secondary outline-none placeholder:text-text-secondary focus:placeholder-transparent"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={t("reportPage.searchBranch")}
-            />
-          </span>
-        </label>
-
-        {area.available && (
-          <div className="w-full sm:w-[190px]">
-            <BranchAreaFilter
-              includeCountry
-              areas={area.choices}
-              value={area.value}
-              onChange={area.setValue}
-              placeholder={t("memberPage.areaFilterPlaceholder")}
-            />
-          </div>
-        )}
-
-        <div className="w-full sm:w-[320px]">
-          <DateRangePicker
-            name="report-finance-range"
-            value={range}
-            onChange={setRange}
-            placeholder={t("reportPage.dateRange")}
-          />
-        </div>
-      </div>
+      {filterRow}
 
       <div className="rounded-lg border border-border bg-bg-page-white shadow-sm">
         <table className="w-full table-fixed border-collapse">
