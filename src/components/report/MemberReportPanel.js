@@ -256,10 +256,10 @@ export default function MemberReportPanel() {
 
       <div className="mb-4 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <label className="block h-[34px] w-full">
-          <span className="flex h-full items-center gap-2 rounded-lg border border-border bg-bg-page-white px-3 shadow-sm">
+          <span className="flex h-full items-center gap-2 rounded-lg border border-border bg-bg-page-white px-3">
             <Search size={16} className="shrink-0 text-text-secondary" />
             <input
-              className="min-w-0 flex-1 bg-transparent text-[12px] font-medium text-text-secondary outline-none placeholder:text-text-secondary focus:placeholder-transparent"
+              className="min-w-0 flex-1 bg-transparent text-base text-text-primary outline-none placeholder:text-text-secondary focus:placeholder-transparent"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={t("reportPage.searchMember")}

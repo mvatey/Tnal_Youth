@@ -44,6 +44,45 @@ function formatDisplayDate(isoValue, locale = "km") {
   return `${date.getDate()} ${months[date.getMonth()]}, ${date.getFullYear()}`;
 }
 
+const KHMER_DIGITS = "០១២៣៤៥៦៧៨៩";
+
+// "5/3/2026", "05-03-2026", "05.03.2026" (Khmer digits too) -> "2026-03-05",
+// or null when it isn't a real day.
+function parseTypedDate(text) {
+  const normalized = String(text || "")
+    .trim()
+    .replace(/[០-៩]/g, (digit) => String(KHMER_DIGITS.indexOf(digit)));
+
+  const match = normalized.match(/^(\d{1,2})[\/.\-\s](\d{1,2})[\/.\-\s](\d{4})$/);
+
+  if (!match) {
+    return null;
+  }
+
+  const [, day, month, year] = match.map(Number);
+  const date = new Date(year, month - 1, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return toIsoDate(date);
+}
+
+function formatTypedDate(isoValue) {
+  const date = parseIsoDate(isoValue);
+
+  if (!date) {
+    return "";
+  }
+
+  return `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
+}
+
 function buildMonthGrid(year, month) {
   const firstOfMonth = new Date(year, month, 1);
   const startOffset = firstOfMonth.getDay();
@@ -66,6 +105,7 @@ function buildMonthGrid(year, month) {
 function DateBox({ value, onPick, onClear, placeholder, min, max, align = "left", disabled = false }) {
   const { locale } = useLanguage();
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(null);
   const [viewDate, setViewDate] = useState(() => parseIsoDate(value) || new Date());
   const containerRef = useRef(null);
 
@@ -130,9 +170,51 @@ function DateBox({ value, onPick, onClear, placeholder, min, max, align = "left"
       >
         <Calendar size={16} className="shrink-0 text-text-secondary" />
 
-        <span className={`truncate ${displayText ? "text-text-primary" : "text-text-mute"}`}>
-          {displayText || placeholder}
-        </span>
+        <input
+          type="text"
+          inputMode="numeric"
+          disabled={disabled}
+          value={draft ?? displayText}
+          placeholder={draft !== null ? (locale === "en" ? "dd/mm/yyyy" : "ថ្ងៃ/ខែ/ឆ្នាំ") : placeholder}
+          onFocus={() => {
+            setDraft(formatTypedDate(value));
+            openPicker();
+          }}
+          onChange={(event) => {
+            const text = event.target.value;
+            setDraft(text);
+
+            // A complete, valid date applies straight away so the calendar
+            // follows what is typed.
+            const iso = parseTypedDate(text);
+            if (iso && !((min && iso < min) || (max && iso > max))) {
+              onPick(iso);
+              setViewDate(parseIsoDate(iso));
+            }
+          }}
+          onBlur={() => {
+            const text = (draft ?? "").trim();
+
+            if (!text && value) {
+              onClear?.();
+            } else {
+              const iso = parseTypedDate(text);
+              if (iso && !((min && iso < min) || (max && iso > max)) && iso !== value) {
+                onPick(iso);
+              }
+            }
+
+            setDraft(null);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              event.currentTarget.blur();
+              setOpen(false);
+            }
+          }}
+          className="min-w-0 flex-1 truncate bg-transparent text-base text-text-primary outline-none placeholder:text-text-mute"
+        />
 
         {displayText && !disabled && (
           <button
