@@ -142,7 +142,8 @@ function DateBox({ value, onPick, onClear, placeholder, min, max, align = "left"
 
   const monthLabels = locale === "en" ? EN_MONTHS : KHMER_MONTHS;
   const weekdayLabels = locale === "en" ? EN_WEEKDAYS : KHMER_WEEKDAYS;
-  const displayText = formatDisplayDate(value, locale);
+  // Numeric (dd/mm/yyyy) like what is typed -- short enough for two boxes in one row.
+  const displayText = formatTypedDate(value);
 
   function openPicker() {
     if (disabled) {

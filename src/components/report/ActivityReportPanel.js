@@ -291,7 +291,7 @@ export default function ActivityReportPanel() {
           />
         </div>
 
-        <div className="w-full sm:w-[420px]">
+        <div className="w-full sm:w-[350px]">
           <DateRangePicker
             split
             name="report-activity-range"
