@@ -3,6 +3,8 @@ const en = {
     title: "Cambodian Youth Nursery Association",
   },
   common: {
+    dateFrom: "From",
+    dateTo: "To",
     notAnswered: "Not answered",
     answerYes: "Yes",
     answerNo: "No",

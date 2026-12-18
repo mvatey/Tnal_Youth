@@ -3,6 +3,8 @@ const km = {
     title: "សមាគមថ្នាលយុវជនកម្ពុជា",
   },
   common: {
+    dateFrom: "ចាប់ពីថ្ងៃ",
+    dateTo: "ដល់ថ្ងៃ",
     notAnswered: "មិនទាន់ឆ្លើយ",
     answerYes: "មាន",
     answerNo: "គ្មាន",

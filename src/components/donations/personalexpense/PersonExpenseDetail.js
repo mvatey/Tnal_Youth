@@ -125,6 +125,7 @@ export default function PersonExpenseDetail({ userId, branchId = null, onBack, o
         </label>
 
         <DateRangePicker
+          split
           name="expenseDetailRange"
           value={range}
           onChange={setRange}

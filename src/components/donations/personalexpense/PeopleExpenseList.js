@@ -127,6 +127,7 @@ export default function PeopleExpenseList({ onViewDetail }) {
         </label>
 
         <DateRangePicker
+          split
           name="expensePeopleRange"
           value={range}
           onChange={setRange}

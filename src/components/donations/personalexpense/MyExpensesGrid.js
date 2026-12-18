@@ -491,6 +491,7 @@ export default function MyExpensesGrid({ onBack = null }) {
         </label>
 
         <DateRangePicker
+          split
           name="expenseRange"
           value={range}
           onChange={setRange}

@@ -57,6 +57,169 @@ function buildMonthGrid(year, month) {
   });
 }
 
+
+/*
+ * One date box with its own calendar -- two of them side by side make the
+ * split from/to layout. `min`/`max` (ISO) grey out days outside the allowed
+ * span so the end can't be picked before the start.
+ */
+function DateBox({ value, onPick, onClear, placeholder, min, max, align = "left", disabled = false }) {
+  const { locale } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const [viewDate, setViewDate] = useState(() => parseIsoDate(value) || new Date());
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+
+    function handleOutsideClick(event) {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    }
+
+    function handleEscape(event) {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [open]);
+
+  const monthGrid = useMemo(
+    () => buildMonthGrid(viewDate.getFullYear(), viewDate.getMonth()),
+    [viewDate],
+  );
+
+  const monthLabels = locale === "en" ? EN_MONTHS : KHMER_MONTHS;
+  const weekdayLabels = locale === "en" ? EN_WEEKDAYS : KHMER_WEEKDAYS;
+  const displayText = formatDisplayDate(value, locale);
+
+  function openPicker() {
+    if (disabled) {
+      return;
+    }
+
+    setViewDate(parseIsoDate(value) || parseIsoDate(min) || parseIsoDate(max) || new Date());
+    setOpen(true);
+  }
+
+  function goToMonth(offset) {
+    setViewDate((previous) => new Date(previous.getFullYear(), previous.getMonth() + offset, 1));
+  }
+
+  return (
+    <div ref={containerRef} className="relative min-w-0 flex-1">
+      <div
+        className={`
+          relative flex h-[34px] w-full min-w-0 items-center gap-2 rounded-lg
+          border border-border bg-bg-page-white px-3 text-base text-text-secondary
+          outline-none transition focus:border-primary
+          ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:border-primary"}
+        `}
+        onClick={openPicker}
+      >
+        <Calendar size={16} className="shrink-0 text-text-secondary" />
+
+        <span className={`truncate ${displayText ? "text-text-primary" : "text-text-mute"}`}>
+          {displayText || placeholder}
+        </span>
+
+        {displayText && !disabled && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onClear?.();
+            }}
+            aria-label="សម្អាតកាលបរិច្ឆេទ"
+            className="ml-auto shrink-0 text-text-mute transition hover:text-text-primary"
+          >
+            ×
+          </button>
+        )}
+      </div>
+
+      {open && (
+        <div
+          className={`
+            absolute top-[calc(100%+6px)] z-30 w-[280px] rounded-xl
+            border border-border bg-bg-page-white p-3 shadow-lg
+            ${align === "right" ? "right-0" : "left-0"}
+          `}
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => goToMonth(-1)}
+              aria-label="ខែមុន"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-text-secondary transition hover:bg-bg-page-gray"
+            >
+              <ChevronLeft size={16} />
+            </button>
+
+            <span className="text-sm font-semibold text-text-primary">
+              {monthLabels[viewDate.getMonth()]} {viewDate.getFullYear()}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => goToMonth(1)}
+              aria-label="ខែក្រោយ"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-text-secondary transition hover:bg-bg-page-gray"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-7 gap-y-1 text-center text-xs text-text-mute">
+            {weekdayLabels.map((weekday, weekdayIndex) => (
+              <div key={`${weekday}-${weekdayIndex}`} className="py-1 font-medium">
+                {weekday}
+              </div>
+            ))}
+
+            {monthGrid.map((date) => {
+              const iso = toIsoDate(date);
+              const inCurrentMonth = date.getMonth() === viewDate.getMonth();
+              const blocked = (min && iso < min) || (max && iso > max);
+
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  disabled={blocked}
+                  onClick={() => {
+                    onPick(iso);
+                    setOpen(false);
+                  }}
+                  className={`
+                    flex h-8 w-8 items-center justify-center rounded-full text-xs transition
+                    ${blocked ? "cursor-not-allowed text-text-mute opacity-40" : ""}
+                    ${!inCurrentMonth ? "text-text-mute" : "text-text-primary"}
+                    ${iso === value ? "bg-primary font-semibold text-white hover:bg-primary" : blocked ? "" : "hover:bg-bg-page-gray"}
+                  `}
+                >
+                  {date.getDate()}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /*
  * A range-selecting equivalent of FormDate: pick a start day, then an end
  * day, and both are handed back as { from, to } ISO strings. Picking just
@@ -69,6 +232,7 @@ export default function DateRangePicker({
   onChange,
   placeholder = "ថ្ងៃ/ខែ/ឆ្នាំ",
   disabled = false,
+  split = false,
 }) {
   const { locale, t } = useLanguage();
   const from = value?.from || "";
@@ -165,6 +329,35 @@ export default function DateRangePicker({
 
   const activeFrom = from || pendingFrom;
   const activeTo = to;
+
+  // Two date boxes side by side (start, end) instead of one range popover.
+  // Still reports { from, to }; either side may be left empty.
+  if (split) {
+    return (
+      <div className="flex min-w-0 items-center gap-2">
+        <DateBox
+          value={from}
+          max={to || undefined}
+          placeholder={t("common.dateFrom")}
+          disabled={disabled}
+          onPick={(iso) => onChange?.({ from: iso, to })}
+          onClear={() => onChange?.({ from: "", to })}
+        />
+
+        <DateBox
+          value={to}
+          min={from || undefined}
+          placeholder={t("common.dateTo")}
+          disabled={disabled}
+          align="right"
+          onPick={(iso) => onChange?.({ from, to: iso })}
+          onClear={() => onChange?.({ from, to: "" })}
+        />
+
+        <input type="hidden" name={name} value={from && to ? `${from}_${to}` : ""} readOnly />
+      </div>
+    );
+  }
 
   return (
     <div ref={containerRef} className="relative min-w-0">

@@ -46,8 +46,9 @@ export default function FinanceFilterRow({
         </div>
       )}
 
-      <div className="w-full sm:w-[320px]">
+      <div className="w-full sm:w-[420px]">
         <DateRangePicker
+          split
           name="report-finance-range"
           value={range}
           onChange={onRange}
